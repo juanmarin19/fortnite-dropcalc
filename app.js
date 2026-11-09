@@ -193,8 +193,8 @@
      Se enlazan directo desde fortnite.gg, que son las más nítidas para esta
      isla (su z=3 ya la cubre con 8x8 teselas). Su pirámide va de z=3 a z=8.
      Cuando Fortnite cambie de temporada hay que actualizar TILE_VERSION mirando
-     `window.Data.map` en fortnite.gg.                                          */
-  const TILE_VERSION = '42.30';
+     `window.Data.map` en fortnite.gg o la versión cargada en su mapa BR.       */
+  const TILE_VERSION = '43'; // mapa actual Battle Royale (temática One Piece)
 
   const capaFgg = L.tileLayer(
     'https://fortnite.gg/maps/' + TILE_VERSION + '/{z}/{x}/{y}.webp',
