@@ -66,9 +66,9 @@ En un minuto queda en `https://<usuario>.github.io/fortnite-dropcalc/`.
 ## Mapa
 
 Los tiles se enlazan directo desde fortnite.gg (`maps/{version}/{z}/{x}/{y}.webp`), que son los
-más nítidos para esta isla. La versión que está puesta es la **43** (mapa actual Battle Royale,
-temática One Piece). Cuando Fortnite cambie de temporada hay que mirar la versión cargada en el
-mapa de fortnite.gg (`window.Data.map` o la URL de las teselas) y actualizar `TILE_VERSION` en
+más nítidos para esta isla. La versión que está puesta es la **44-2** (mapa actual Battle Royale,
+temporada 44). Cuando Fortnite cambie de temporada hay que mirar la versión cargada en el
+mapa de fortnite.gg (`window.MapCfg` o la URL de las teselas) y actualizar `TILE_VERSION` en
 `app.js`.
 
 ## Actualizar Leaflet

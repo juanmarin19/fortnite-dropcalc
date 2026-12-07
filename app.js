@@ -168,6 +168,14 @@
     [HALF, HALF],
   ];
 
+  /* Encuadre inicial: la isla tal como la encuadra fortnite.gg en su mapa BR
+     (MapCfg.bounds = [14.67, 22.22, 199.06, 214.57] en su espacio de 256),
+     convertida a uTitan. Así no se ven los bordes vacíos del cuadrado.       */
+  const VIEW_BOUNDS = [
+    [-879551, -1151433],
+    [1074725, 721970],
+  ];
+
   const CRS = Object.assign({}, L.CRS.Simple, {
     code: 'BU',
     projection: L.Projection.LonLat,
@@ -194,7 +202,7 @@
      isla (su z=3 ya la cubre con 8x8 teselas). Su pirámide va de z=3 a z=8.
      Cuando Fortnite cambie de temporada hay que actualizar TILE_VERSION mirando
      `window.Data.map` en fortnite.gg o la versión cargada en su mapa BR.       */
-  const TILE_VERSION = '43'; // mapa actual Battle Royale (temática One Piece)
+  const TILE_VERSION = '44-2'; // mapa actual Battle Royale (temporada 44)
 
   const capaFgg = L.tileLayer(
     'https://fortnite.gg/maps/' + TILE_VERSION + '/{z}/{x}/{y}.webp',
@@ -212,7 +220,7 @@
   );
   capaFgg.addTo(map);
 
-  map.fitBounds(BOUNDS, { padding: [12, 12], animate: false });
+  map.fitBounds(VIEW_BOUNDS, { padding: [12, 12], animate: false });
 
   /* ======================= 3. DIBUJO ====================================== */
 
