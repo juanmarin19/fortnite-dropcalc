@@ -1,0 +1,63 @@
+/* estilos propios de la página Dropmap (hereda el resto de style.css) */
+
+#ui a.ghost {
+  text-decoration: none;
+}
+
+.ctl {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 11px;
+  background: rgba(148, 163, 184, 0.05);
+  color: #d7e0ec;
+  font-size: 12.5px;
+  letter-spacing: 0.2px;
+}
+
+.ctl-label b {
+  color: #7dd3fc;
+  font-weight: 600;
+}
+
+.ctl select {
+  padding: 5px 6px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 7px;
+  background: #0f1a2e;
+  color: #e2e8f0;
+  font: inherit;
+}
+
+.ctl input[type='range'] {
+  width: 100%;
+  accent-color: #38bdf8;
+}
+
+/* ---------- marcadores ---------- */
+
+.dm-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #00d4ff;
+  color: #04121f;
+  font: 600 9px/1 system-ui, sans-serif;
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.65);
+}
+
+.dm-target {
+  width: 16px;
+  height: 16px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 2px solid #fff;
+  background: #f87171;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}

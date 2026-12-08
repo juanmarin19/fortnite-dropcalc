@@ -16,6 +16,13 @@ ningún servidor: es una carpeta de archivos estáticos.
 
 Los botones son **Limpiar bus** (vuelve a marcar el bus sin perder el destino) y **Limpiar todo**.
 
+## Dropmap (puntos de caída)
+
+`dropmap.html` es una segunda herramienta, sin bus: marcás un destino en el mapa y calcula el
+**anillo de mejores puntos de caída** a su alrededor, desde donde se llega exacto en picada +
+planeo. Se puede elegir la cantidad de puntos (4 a 16) y la altura del terreno del destino
+(el anillo se achica si el destino está más alto).
+
 ## El modelo
 
 Está todo en `app.js`, en una sola constante por concepto.
