@@ -25,6 +25,8 @@ Está todo en `app.js`, en una sola constante por concepto.
 | Velocidad del bus | 73,3 uTitan/s |
 | Caída libre (y caída tras el corte) | 48 uTitan/s |
 | Planeador | 34 uTitan/s |
+| Caída vertical (libre / planeo) | 120 / 40 uTitan/s |
+| Altitud del bus | 850 uTitan |
 | Unidad | 1 uTitan = 104 unidades del juego |
 | Caída directa | si la distancia al destino es ≤ 100 uTitan |
 | Reparto (drop largo) | 58% freefall · 28% glide · 8% cut-fall · 6% glide final |

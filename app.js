@@ -11,8 +11,8 @@
      · Vuelo: si la distancia al destino es <= 100 uTitan, una sola caída libre;
        si no, se reparte 58% freefall / 28% glide / 8% cut-fall / 6% glide final.
      · Se dibujan hasta 3 rutas, separadas al menos 0.03 en t.
-     · Velocidades: bus 73.3 · caída libre 48 · planeo 34 (uTitan/s), y
-       1 uTitan = 104 unidades del juego.
+     · Velocidades: bus 73.3 · caída libre 48 · planeo 34 (uTitan/s); verticales
+       120/40 con el bus a 850, y 1 uTitan = 104 unidades del juego.
    ============================================================================= */
 (function () {
   'use strict';
@@ -23,6 +23,9 @@
   const V_BUS = 73.3; // divisor de velocidad del bus
   const V_FREE = 48; // caída libre y cut-fall
   const V_GLIDE = 34; // planeo
+  const V_FREE_V = 120; // caída vertical (libre)
+  const V_GLIDE_V = 40; // caída vertical planeando (paridad con el original)
+  const BUS_ALTITUDE = 850; // altitud del bus sobre el suelo
   const CANDIDATES = 400; // muestras sobre la línea del bus
   const MIN_SEP_T = 0.03; // separación mínima en t (posición sobre el bus)
   const MAX_ROUTES = 3;
@@ -36,18 +39,35 @@
     return { x: p.x + n.x * r * U, y: p.y + n.y * r * U };
   }
 
-  /* Evalúa un punto de salto concreto. Devuelve null si el salto coincide con
-     el destino (o === 0). — líneas 449-490 */
+  /* Evalúa un punto de salto concreto. Si el salto coincide con el destino
+     (o === 0) cae en vertical desde la altura del bus. — líneas 449-490 */
   function evaluate(jump, landing, busStart) {
     const dx = landing.x - jump.x;
     const dy = landing.y - jump.y;
     const o = Math.sqrt(dx * dx + dy * dy);
-    if (o === 0) return null;
+    const t_bus =
+      Math.sqrt(Math.pow(jump.x - busStart.x, 2) + Math.pow(jump.y - busStart.y, 2)) / U / V_BUS;
+
+    if (o === 0) {
+      /* salto encima del destino: sólo caída vertical desde el bus */
+      const tFall = BUS_ALTITUDE / V_FREE_V;
+      return {
+        jumpPoint: jump,
+        deployPoint: null,
+        cutPoint: null,
+        reopenPoint: null,
+        landingPoint: landing,
+        totalTime: t_bus + tFall,
+        t_bus: t_bus,
+        t_freefall: tFall,
+        reopenSeconds: null,
+        segments: [],
+        reachable: true,
+      };
+    }
 
     const n = { x: dx / o, y: dy / o };
     const i = o / U;
-    const t_bus =
-      Math.sqrt(Math.pow(jump.x - busStart.x, 2) + Math.pow(jump.y - busStart.y, 2)) / U / V_BUS;
 
     let c = t_bus;
     let deployPoint = null;
