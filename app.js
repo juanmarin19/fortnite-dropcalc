@@ -170,8 +170,8 @@
   /* Qué muestra el rótulo del marcador Re-Open:
        'reopen' = el instante real en que se llega a ese marcador (por defecto).
        'titan'  = la fórmula original, que apunta al corte del planeador y por eso
-                  queda corta en t_cutfall: 12,8 s en el caso de prueba (dice 199 s
-                  para un punto que se alcanza a los 212,2 s).                    */
+                  queda corta en t_cutfall: 1,5 s en el caso de prueba (dice 22,9 s
+                  para un punto que se alcanza a los 24,5 s).                    */
   const BADGE_MODE = 'reopen';
 
   function reopenLabelSeconds(route) {
@@ -181,8 +181,8 @@
 
   /* ======================= 2. MAPA ========================================= */
 
-  const WORLD = 2600960;
-  const HALF = 1300480;
+  const WORLD = 299926; // extensión del mundo de teselas (≈ 2,9 km), misma escala que Titan
+  const HALF = 149963;
   const BOUNDS = [
     [-HALF, -HALF],
     [HALF, HALF],
@@ -192,8 +192,8 @@
      (MapCfg.bounds = [14.67, 22.22, 199.06, 214.57] en su espacio de 256),
      convertida a uTitan. Así no se ven los bordes vacíos del cuadrado.       */
   const VIEW_BOUNDS = [
-    [-879551, -1151433],
-    [1074725, 721970],
+    [-101424, -132776],
+    [123930, 83253],
   ];
 
   const CRS = Object.assign({}, L.CRS.Simple, {
@@ -655,9 +655,9 @@
     /* Caso de prueba: destino al sur, bus de oeste a este */
     loadDemo: function () {
       load(
-        { x: -154940, y: -477520 },
-        { x: -909320, y: 215900 },
-        { x: 795020, y: 129540 },
+        { x: -17866, y: -55064 },
+        { x: -104856, y: 24896 },
+        { x: 91676, y: 14937 },
       );
     },
   };

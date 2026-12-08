@@ -39,10 +39,10 @@ Dos detalles que conviene tener claros:
 - **El punto de salto no es el punto del bus más cercano al destino.** El mínimo está donde el
   destino queda a `acos(vAire / vBus) ≈ 55°` del rumbo del bus; el punto de máxima cercanía está
   a 90° y cae *más adelante*, así que saltar ahí cuesta tiempo. Medido sobre 20.000 casos:
-  +7,3 s de mediana y hasta +94,8 s de tiempo de llegada.
+  ≈+0,8 s de mediana y hasta ≈+10,9 s de tiempo de llegada.
 - **El rótulo Re-Open**: la fórmula clásica (`bus + caída libre + primer planeo`) apunta al
-  instante del *corte*, no al de la reapertura, y queda corta en `t_cutfall` (12,8 s en el caso de
-  prueba: dice 199 s para un punto que se alcanza a los 212,2 s). Acá se usa el instante real; si
+  instante del *corte*, no al de la reapertura, y queda corta en `t_cutfall` (1,5 s en el caso de
+  prueba: dice 22,9 s para un punto que se alcanza a los 24,5 s). Acá se usa el instante real; si
   lo querés con la fórmula clásica, se cambia en `app.js`:
   `const BADGE_MODE = 'titan';`
 
