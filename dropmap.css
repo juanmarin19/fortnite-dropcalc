@@ -52,6 +52,13 @@
   box-shadow: 0 0 10px rgba(0, 212, 255, 0.65);
 }
 
+/* anillo interior: despliegue del planeador */
+.dm-dot--inner {
+  background: #fbbf24;
+  color: #1f1300;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.65);
+}
+
 .dm-target {
   width: 16px;
   height: 16px;

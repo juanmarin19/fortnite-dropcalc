@@ -37,10 +37,18 @@
     return (JUMP_ALTITUDE - h - DEPLOY_HEIGHT) / V_FREE_V + DEPLOY_HEIGHT / V_GLIDE_V;
   }
 
+  /* Radio (m) del anillo de despliegue: donde soltar el planeador a 100 m
+     sobre el destino para planear hasta él. No depende de la altura del suelo,
+     porque el despliegue ya es a 100 m sobre el terreno local. */
+  function deployRadius() {
+    return (V_GLIDE_H * DEPLOY_HEIGHT) / V_GLIDE_V;
+  }
+
   /* Puntos (coordenadas del mapa) alrededor del destino, repartidos en círculo.
+     'salto' = inicio de la picada completa · 'despliegue' = apertura del planeador.
      Azimut en grados desde el norte, en sentido horario. */
-  function computePoints(target, count, height) {
-    const r = ringRadius(height) * U;
+  function computePoints(target, count, height, mode) {
+    const r = (mode === 'deploy' ? deployRadius() : ringRadius(height)) * U;
     const out = [];
     for (let k = 0; k < count; k++) {
       const az = (2 * Math.PI * k) / count;
@@ -112,6 +120,7 @@
     target: null, // {x, y} en uTitan
     height: 0, // altura del terreno del destino (m)
     count: 8, // cantidad de puntos
+    mode: 'ambos', // 'ambos' | 'salto' | 'despliegue'
   };
 
   const group = L.layerGroup().addTo(map);
@@ -121,10 +130,10 @@
     return L.divIcon({ className: '', html: '<div class="dm-target"></div>', iconSize: [16, 16] });
   }
 
-  function dotIcon(n) {
+  function dotIcon(n, inner) {
     return L.divIcon({
       className: '',
-      html: '<div class="dm-dot">' + n + '</div>',
+      html: '<div class="dm-dot' + (inner ? ' dm-dot--inner' : '') + '">' + n + '</div>',
       iconSize: [18, 18],
     });
   }
@@ -135,9 +144,11 @@
       hint.textContent = 'Clic en el mapa: destino';
       return;
     }
-    const r = Math.round(ringRadius(state.height));
     const t = arrivalTime(state.height).toFixed(1).replace('.', ',');
-    hint.textContent = 'Radio: ' + r + ' m · llegada: ' + t + ' s · ' + state.count + ' puntos';
+    const parts = [];
+    if (state.mode !== 'despliegue') parts.push('salto ' + Math.round(ringRadius(state.height)) + ' m');
+    if (state.mode !== 'salto') parts.push('despliegue ' + Math.round(deployRadius()) + ' m');
+    hint.textContent = parts.join(' · ') + ' · llegada ' + t + ' s';
   }
 
   function render() {
@@ -147,34 +158,48 @@
     if (state.target) {
       const t = state.target;
 
-      /* anillo de caída */
-      L.circle([t.y, t.x], {
-        radius: ringRadius(state.height) * U,
-        color: '#00d4ff',
-        weight: 1.5,
-        opacity: 0.8,
-        dashArray: '6 6',
-        fill: false,
-        interactive: false,
-      }).addTo(group);
+      const rings = [];
+      if (state.mode !== 'despliegue') rings.push({ mode: 'jump', r: ringRadius(state.height), color: '#00d4ff' });
+      if (state.mode !== 'salto') rings.push({ mode: 'deploy', r: deployRadius(), color: '#fbbf24' });
 
-      /* líneas de aproximación + puntos */
-      const points = computePoints(t, state.count, state.height);
-      for (const p of points) {
-        L.polyline(
-          [
-            [t.y, t.x],
-            [p.y, p.x],
-          ],
-          { color: '#38bdf8', weight: 1, opacity: 0.45, dashArray: '4 6', interactive: false },
-        ).addTo(group);
+      for (const ring of rings) {
+        const inner = ring.mode === 'deploy';
 
-        L.marker([p.y, p.x], { icon: dotIcon(p.index) })
-          .bindTooltip(
-            p.index + ' · ' + Math.round(p.radiusMeters) + ' m · ' + p.time.toFixed(1) + ' s',
-            { direction: 'top' },
-          )
-          .addTo(group);
+        /* anillo */
+        L.circle([t.y, t.x], {
+          radius: ring.r * U,
+          color: ring.color,
+          weight: 1.5,
+          opacity: 0.8,
+          dashArray: '6 6',
+          fill: false,
+          interactive: false,
+        }).addTo(group);
+
+        /* líneas de aproximación + puntos */
+        const points = computePoints(t, state.count, state.height, inner ? 'deploy' : 'jump');
+        for (const p of points) {
+          L.polyline(
+            [
+              [t.y, t.x],
+              [p.y, p.x],
+            ],
+            { color: ring.color, weight: 1, opacity: 0.4, dashArray: '4 6', interactive: false },
+          ).addTo(group);
+
+          L.marker([p.y, p.x], { icon: dotIcon(p.index, inner) })
+            .bindTooltip(
+              (inner ? 'Despliegue ' : 'Salto ') +
+                p.index +
+                ' · ' +
+                Math.round(p.radiusMeters) +
+                ' m · ' +
+                p.time.toFixed(1) +
+                ' s',
+              { direction: 'top' },
+            )
+            .addTo(group);
+        }
       }
 
       /* pin del destino (encima de todo) */
@@ -202,6 +227,11 @@
     render();
   });
 
+  document.getElementById('pointMode').addEventListener('change', function () {
+    state.mode = this.value;
+    render();
+  });
+
   document.getElementById('targetHeight').addEventListener('input', function () {
     state.height = parseInt(this.value, 10);
     document.getElementById('heightVal').textContent = state.height + ' m';
@@ -222,6 +252,7 @@
   /* API mínima para verificar desde la consola o con Playwright */
   window.DROPMAP = {
     ringRadius: ringRadius,
+    deployRadius: deployRadius,
     arrivalTime: arrivalTime,
     computePoints: computePoints,
     state: state,
