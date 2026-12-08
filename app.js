@@ -5,9 +5,10 @@
 
    Modelo (el mismo que usa Titan Dropcalc):
      · 3 clics: destino, entrada del bus y salida del bus (el 3º calcula).
-     · 400 puntos candidatos repartidos sobre la línea del bus: t = l / 399.
+     · 400 puntos candidatos sobre la línea del bus (t = l / 399) más la
+       proyección del destino.
      · Cada candidato se evalúa como tiempo de bus + tiempo de vuelo, y las
-       rutas se ordenan por tiempo total de llegada.
+       rutas se ordenan por cercanía al destino (como el original).
      · Vuelo: si la distancia al destino es <= 100 uTitan, una sola caída libre;
        si no, se reparte 58% freefall / 28% glide / 8% cut-fall / 6% glide final.
      · Se dibujan hasta 3 rutas, separadas al menos 0.03 en t.
@@ -29,6 +30,10 @@
   const CANDIDATES = 400; // muestras sobre la línea del bus
   const MIN_SEP_T = 0.03; // separación mínima en t (posición sobre el bus)
   const MAX_ROUTES = 3;
+  /* Orden de las rutas:
+       'titan'   = por cercanía al destino sobre el bus (lo que hace el original).
+       'minTime' = por tiempo total de llegada mínimo.                        */
+  const SELECT_MODE = 'titan';
   const FR = { ff: 0.58, glide1: 0.28, cut: 0.08, glide2: 0.06 };
 
   const ROUTE_COLORS = ['#5b7fff', '#facc15', '#c0c0c0']; // línea 100
@@ -124,21 +129,32 @@
     };
   }
 
-  /* Barrido de 400 candidatos + selección de las 3 mejores rutas. — 444-500 */
+  /* Barrido de 400 candidatos (+ la proyección del destino) y selección de las
+     3 mejores rutas, igual que el original. — 444-500 */
   function computeRoutes(landing, busStart, busEnd) {
+    const dx = busEnd.x - busStart.x;
+    const dy = busEnd.y - busStart.y;
+    const len2 = dx * dx + dy * dy;
+    if (len2 === 0) return [];
+
+    /* t del destino proyectado sobre el bus: con SELECT_MODE 'titan' es el
+       criterio de orden. */
+    const tProj = Math.max(
+      0,
+      Math.min(1, ((landing.x - busStart.x) * dx + (landing.y - busStart.y) * dy) / len2),
+    );
+
     const all = [];
-    for (let l = 0; l < CANDIDATES; l++) {
-      const t = l / (CANDIDATES - 1);
-      const jump = {
-        x: busStart.x + (busEnd.x - busStart.x) * t,
-        y: busStart.y + (busEnd.y - busStart.y) * t,
-      };
+    for (const t of [tProj, ...Array.from({ length: CANDIDATES }, (_, l) => l / (CANDIDATES - 1))]) {
+      const jump = { x: busStart.x + dx * t, y: busStart.y + dy * t };
       const ev = evaluate(jump, landing, busStart);
       if (ev) all.push(Object.assign({}, ev, { t: t, jumpPoint: jump }));
     }
 
     all.sort(function (a, b) {
-      return a.totalTime - b.totalTime;
+      return SELECT_MODE === 'titan'
+        ? Math.abs(a.t - tProj) - Math.abs(b.t - tProj)
+        : a.totalTime - b.totalTime;
     });
 
     const out = [];

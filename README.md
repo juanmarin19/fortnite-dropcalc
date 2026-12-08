@@ -30,16 +30,17 @@ Está todo en `app.js`, en una sola constante por concepto.
 | Unidad | 1 uTitan = 104 unidades del juego |
 | Caída directa | si la distancia al destino es ≤ 100 uTitan |
 | Reparto (drop largo) | 58% freefall · 28% glide · 8% cut-fall · 6% glide final |
-| Punto de salto | el que minimiza tiempoBus + tiempoAire, de entre 400 candidatos sobre la línea del bus |
+| Punto de salto | el más cercano al destino sobre el bus (como el original); con `SELECT_MODE = 'minTime'` se elige el de tiempo mínimo |
 | Rutas dibujadas | hasta 3, separadas al menos 0,03 en `t` (posición sobre el bus) |
 | Rótulo Re-Open | el instante real en que se llega a ese marcador |
 
 Dos detalles que conviene tener claros:
 
-- **El punto de salto no es el punto del bus más cercano al destino.** El mínimo está donde el
-  destino queda a `acos(vAire / vBus) ≈ 55°` del rumbo del bus; el punto de máxima cercanía está
-  a 90° y cae *más adelante*, así que saltar ahí cuesta tiempo. Medido sobre 20.000 casos:
-  ≈+0,8 s de mediana y hasta ≈+10,9 s de tiempo de llegada.
+- **El punto de salto replica al original**: se salta en el punto del bus más cercano al destino
+  (`t` de la proyección perpendicular). Con `SELECT_MODE = 'minTime'` en `app.js` se elige el que
+  minimiza tiempoBus + tiempoAire: el mínimo está donde el destino queda a
+  `acos(vAire / vBus) ≈ 55°` del rumbo del bus, y sobre 20.000 casos llega ≈0,8 s antes de mediana
+  (hasta ≈10,9 s).
 - **El rótulo Re-Open**: la fórmula clásica (`bus + caída libre + primer planeo`) apunta al
   instante del *corte*, no al de la reapertura, y queda corta en `t_cutfall` (1,5 s en el caso de
   prueba: dice 22,9 s para un punto que se alcanza a los 24,5 s). Acá se usa el instante real; si
