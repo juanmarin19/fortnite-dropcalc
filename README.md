@@ -99,6 +99,10 @@ No necesita build ni dependencias, sólo un servidor estático cualquiera:
 node serve.cjs        # -> http://127.0.0.1:8099   (PORT=xxxx para cambiar el puerto)
 ```
 
+En Windows, si no tenés Node en el PATH, **doble clic en `start.cmd`**: usa el Node que trae
+DeepSeek Harness si no encuentra uno instalado, levanta el servidor y abre el navegador
+(`start.cmd --no-open` para no abrirlo, `set PORT=9000` para otro puerto).
+
 También podés abrir `index.html` directamente en el navegador (los tiles del mapa necesitan
 internet).
 
