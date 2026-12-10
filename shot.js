@@ -397,6 +397,146 @@
     return out;
   }
 
+  /* ======================= 2b. SENTIDO DEL BUS =========================== */
+
+  /* La ruta se dibuja como una cadena de flechitas que apuntan hacia donde va
+     el bus. Cada flechita es ancha atrás y angosta adelante, así que mirando
+     cómo varía el "ancho" del trazo a lo largo de la línea se puede saber el
+     sentido de avance. Devuelve { dir: 1 | -1 | 0, confidence } relativo a la
+     dirección a->b de la línea detectada. */
+  function detectBusDirection(image, line) {
+    const empty = { dir: 0, confidence: 0 };
+    if (!line || !line.a || !line.b) return empty;
+    const W = image.width | 0;
+    const H = image.height | 0;
+    const data = image.data;
+    const ax = line.a.x;
+    const ay = line.a.y;
+    const vx = line.b.x - ax;
+    const vy = line.b.y - ay;
+    const len = Math.hypot(vx, vy);
+    if (len < 60) return empty;
+    const ux = vx / len;
+    const uy = vy / len;
+    const BAND = 24;
+    const PAD = 24;
+    const tMin = -PAD;
+    const tMax = len + PAD;
+    const binSize = 2;
+    const nb = Math.max(8, Math.ceil((tMax - tMin) / binSize));
+    const binW = (tMax - tMin) / nb;
+    const width = new Float32Array(nb);
+    const pixT = [];
+    const pixP = [];
+    const pixB = [];
+
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const p = (row + x) * 4;
+        const r = data[p];
+        const g = data[p + 1];
+        const b = data[p + 2];
+        if (!(g > 115 && b > 120 && g - r > 70 && b - r > 80 && b >= g - 25)) continue;
+        const px = x - ax;
+        const py = y - ay;
+        const t = px * ux + py * uy;
+        if (t < tMin || t > tMax) continue;
+        const perp = Math.abs(-px * uy + py * ux);
+        if (perp > BAND) continue;
+        const bin = Math.min(nb - 1, Math.max(0, Math.floor((t - tMin) / binW)));
+        if (perp > width[bin]) width[bin] = perp;
+        pixT.push(t);
+        pixP.push(perp);
+        pixB.push(bin);
+      }
+    }
+    if (pixT.length < 150) return empty;
+
+    /* ancho típico de los guiones (mediana) y umbral de "flechita" */
+    const ws = [];
+    for (let i = 0; i < nb; i++) if (width[i] > 0) ws.push(width[i]);
+    if (ws.length < 10) return empty;
+    ws.sort(function (a, b) {
+      return a - b;
+    });
+    const median = ws[Math.floor(ws.length / 2)];
+    const wideThreshold = Math.max(median * 1.3, median + 1);
+
+    /* juntar bins anchos en regiones y, en cada una, ver para qué lado está la
+       parte ancha (atrás) respecto de la parte angosta (adelante) */
+    let vote = 0;
+    let weight = 0;
+    let runStart = -1;
+    const tightWide = Math.max(median * 1.4, median + 1);
+    const flush = function (from, to) {
+      if (to < from) return;
+      let n = 0;
+      let sumT = 0;
+      let wideN = 0;
+      let wideT = 0;
+      for (let k = 0; k < pixT.length; k++) {
+        const b = pixB[k];
+        if (b < from || b > to) continue;
+        n++;
+        sumT += pixT[k];
+        if (pixP[k] > tightWide) {
+          wideN++;
+          wideT += pixT[k];
+        }
+      }
+      if (n < 12 || wideN < 4) return;
+      /* si la parte ancha (base de la flechita) está antes que el promedio,
+         la flechita apunta hacia +t */
+      const delta = sumT / n - wideT / wideN;
+      if (Math.abs(delta) < 0.4) return;
+      vote += delta > 0 ? n : -n;
+      weight += n;
+    };
+    for (let i = 0; i <= nb; i++) {
+      const isWide = i < nb && width[i] > wideThreshold;
+      if (isWide && runStart < 0) runStart = i;
+      if (!isWide && runStart >= 0) {
+        flush(runStart, i - 1);
+        runStart = -1;
+      }
+    }
+    if (weight < 80) return empty;
+    const confidence = Math.min(1, Math.abs(vote) / weight);
+    if (confidence < 0.12) return { dir: 0, confidence: confidence, width: median, arrows: weight };
+    return { dir: vote > 0 ? 1 : -1, confidence: confidence, width: median, arrows: weight };
+  }
+
+  /* Para capturas grandes (1080p/4K) el sentido se lee mejor analizando la
+     imagen a mayor resolución que la usada para alinear (hasta 2x). */
+  function buildDirectionDetail(img, naturalW, analysisW) {
+    if (!img) return null;
+    const f = Math.min(2, naturalW / analysisW);
+    if (!(f > 1.05)) return null;
+    const dw = Math.round(analysisW * f);
+    const dh = Math.round((dw * img.naturalHeight) / naturalW);
+    if (dw * dh > 6e6 || !dw || !dh) return null;
+    const c = document.createElement('canvas');
+    c.width = dw;
+    c.height = dh;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, dw, dh);
+    return { f: dw / analysisW, width: dw, height: dh, imageData: ctx.getImageData(0, 0, dw, dh) };
+  }
+
+  function directionFor(an, line) {
+    if (!line || !line.a || !line.b) return { dir: 0, confidence: 0 };
+    const d = an.detail;
+    if (d) {
+      const scaled = {
+        a: { x: line.a.x * d.f, y: line.a.y * d.f },
+        b: { x: line.b.x * d.f, y: line.b.y * d.f },
+      };
+      return detectBusDirection(d.imageData, scaled);
+    }
+    return detectBusDirection(an.imageData, line);
+  }
+
   /* ======================= 3. ESTADO Y DOM ================================ */
 
   const shot = {
@@ -534,6 +674,8 @@
       imageData: imageData,
       canvas: canvas,
       line: line,
+      direction: { dir: 0, confidence: 0 },
+      detail: null,
       transform: transform,
       pxToNatural: nw / w,
       naturalW: nw,
@@ -542,9 +684,13 @@
       aligning: false,
       analyzedAt: Date.now(),
     };
+    shot.analysis.detail = buildDirectionDetail(img, nw, w);
+    const direction = shot.analysis.line.ok ? directionFor(shot.analysis, line) : { dir: 0, confidence: 0 };
+    shot.analysis.direction = direction;
     shot.manual = null;
     shot.manualMode = false;
-    shot.flipped = false;
+    /* si las flechitas indican el sentido, el bus arranca en ese extremo */
+    shot.flipped = !!(direction.dir !== 0 && direction.confidence >= 0.12 && direction.dir < 0);
 
     els.editor.style.opacity = '1';
     renderPreview();
@@ -584,11 +730,15 @@
           an.transform = { s: res.s / k, ox: res.ox, oy: res.oy };
           if (shot.adjust) applyTransformToAdjust(res);
           const pct = Math.round(res.score * 100);
+          const dir = an.direction;
+          const dirNote =
+            dir && dir.dir !== 0 && dir.confidence >= 0.12 ? ' Sentido del bus detectado.' : '';
           if (res.confident) {
-            setStatus('Captura ubicada automáticamente en el mapa. Ruta lista.', 'ok');
+            setStatus('Captura ubicada automáticamente en el mapa. Ruta lista.' + dirNote, 'ok');
           } else {
             setStatus(
-              'Captura ubicada automáticamente. Si la ruta no coincide, ajustá la captura a mano.',
+              'Captura ubicada automáticamente. Si la ruta no coincide, ajustá la captura a mano.' +
+                dirNote,
               'warn',
             );
           }
@@ -707,6 +857,12 @@
       shot.manual = { a: { x: x, y: y }, b: null, color: null, ok: true, manual: true };
     } else {
       shot.manual.b = { x: x, y: y };
+      /* intentar leer el sentido del bus también con la línea marcada a mano */
+      if (shot.analysis) {
+        const dir = directionFor(shot.analysis, shot.manual);
+        shot.analysis.direction = dir;
+        shot.flipped = !!(dir.dir !== 0 && dir.confidence >= 0.12 && dir.dir < 0);
+      }
     }
     renderPreview();
     updateButtons();
@@ -961,6 +1117,7 @@
 
   window.BUSSHOT = {
     detectBusLine: detectBusLine,
+    detectBusDirection: detectBusDirection,
     defaultTransform: defaultTransform,
     clipToWorld: clipToWorld,
     lineToWorld: lineToWorld,

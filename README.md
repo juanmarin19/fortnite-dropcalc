@@ -24,10 +24,10 @@ ningún servidor: es una carpeta de archivos estáticos.
 2. Botón **Subir captura del bus**. Podés arrastrar la imagen, elegir un archivo o pegarla
    con **Ctrl+V**.
 3. La app **ubica la captura sola sobre el mapa** (no hay que mover nada), detecta la línea
-   del bus y calcula la ruta: te muestra **dónde saltar**, el **pin de landing** y **dónde
-   cortar**. La alineación tarda ~1 s y se hace en el navegador.
-4. El botón **Invertir sentido** da vuelta el bus (los tiempos se miden desde el inicio del bus;
-   el sentido de la línea detectada no siempre se puede adivinar).
+   del bus, **lee el sentido de las flechitas** (dónde arranca y termina el bus) y calcula la
+   ruta: te muestra **dónde saltar**, el **pin de landing** y **dónde cortar**. La alineación
+   tarda ~1-2,5 s y se hace en el navegador.
+4. Si querés dar vuelta el bus (para los tiempos), **Invertir sentido** en el panel.
 5. Sólo si algo falla (captura muy recortada, borrosa, otro mapa) tenés dos ayudas:
    **Ajustar sobre el mapa** (correr/escalar la captura con dos esquinas) y
    **Marcar la línea a mano** (dos clics sobre la línea en la captura).
@@ -44,7 +44,12 @@ Está en `shot.js` y no usa ningún servicio externo ni modelo de IA:
 2. Sobre esos puntos se buscan **varias rectas candidatas** con RANSAC (cada pasada descarta los
    píxeles que ya explica) y se elige la que parece una ruta: larga, fina, poco densa y de color
    bien saturado.
-3. La línea detectada se **extiende hasta los bordes del mundo** (el bus cruza todo el mapa) y
+3. **Sentido del bus**: las flechitas de la ruta son anchas atrás y angostas adelante. La app
+   mide cómo cambia el ancho del trazo a lo largo de la línea y deduce hacia dónde avanza el
+   bus (dónde está el inicio y dónde el final). En capturas grandes (1080p/4K) lo hace sobre
+   una versión en alta resolución de la línea. Si la ruta son sólo puntos (sin flechitas), no
+   adivina y deja el botón **Invertir sentido**.
+4. La línea detectada se **extiende hasta los bordes del mundo** (el bus cruza todo el mapa) y
    se calcula la ruta con el mismo modelo de siempre.
 
 ## Cómo se alinea sola la captura
@@ -58,7 +63,10 @@ Está en `align.js` y tampoco usa backend ni IA:
 3. Se prueban muchas **escalas** posibles y, para cada una, el mejor desplazamiento por
    **correlación cruzada normalizada**. Después se refina la mejor candidata en resoluciones
    cada vez más finas (128 → 256 → 512), combinando bordes y gris.
-4. Si la confianza es buena, se aplica sola; si es baja, avisa y deja el ajuste manual como
+4. Si la captura tiene paneles/márgenes grandes, la app prueba **varios recortes** (más chico
+   si hay mucha UI, más grande si el mapa ocupa casi todo) y se queda con el que mejor puntúa.
+   Así se ajusta sola tanto con una captura de todo el mapa como con una recortada.
+5. Si la confianza es buena, se aplica sola; si es baja, avisa y deja el ajuste manual como
    respaldo. Nunca inventa una ruta: si no puede ubicar la captura, no deja usarla.
 
 Funciona abriendo `index.html` con doble clic (file://): la referencia va embebida como data URI.

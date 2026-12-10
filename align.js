@@ -28,10 +28,6 @@
   const REF_SIZE = 512;
   const FINAL_LEVEL = 512;
 
-  /* Recorte central de la captura: la zona central del mapa del juego (evita
-     paneles laterales y barras de UI, que no forman parte del mapa). */
-  const CROP = { x0: 0.2, y0: 0.15, x1: 0.8, y1: 0.85 };
-
   /* Rango de escala a probar (unidades del mundo por píxel de análisis).
      Cubre desde un mapa muy ampliado hasta una captura con paneles grandes. */
   const S_MIN = 40;
@@ -272,16 +268,65 @@
 
   /* ======================= ALINEACIÓN =================================== */
 
-  function align(imageData, sourceCanvas, opts) {
+  /* Se prueban varios recortes: si la captura tiene paneles/márgenes grandes,
+     un recorte más chico evita meter UI en la comparación; si el mapa ocupa
+     casi todo el cuadro, un recorte más grande da más precisión. */
+  const CROPS = [
+    { x0: 0.2, y0: 0.15, x1: 0.8, y1: 0.85 },
+    { x0: 0.1, y0: 0.07, x1: 0.9, y1: 0.93 },
+    { x0: 0.28, y0: 0.22, x1: 0.72, y1: 0.78 },
+  ];
+
+  function align(imageData, sourceCanvas) {
+    const results = [];
+    const t0 = Date.now();
+    let chain = Promise.resolve();
+    CROPS.forEach(function (frac) {
+      chain = chain.then(function () {
+        if (results.length) {
+          const bestSoFar = results.reduce(function (a, b) {
+            return b.score > a.score ? b : a;
+          });
+          if (bestSoFar.score >= 0.72) return null; // ya es confiable
+        }
+        return alignOnce(imageData, sourceCanvas, frac).then(function (r) {
+          if (r && r.ok) results.push(Object.assign({}, r, { cropFrac: frac }));
+        });
+      });
+    });
+    return chain.then(function () {
+      const final = results.reduce(function (a, b) {
+        return !a || b.score > a.score ? b : a;
+      }, null);
+      if (!final) {
+        return { ok: false, reason: 'sin-alineacion', ms: Date.now() - t0, attempts: CROPS.length };
+      }
+      /* un candidato de recorte más grande suele ser más preciso: si hay dos
+         con score parecido, elegir el que usa más mapa */
+      const near = results.filter(function (r) {
+        return final.score - r.score < 0.04;
+      });
+      const better = near.reduce(function (a, b) {
+        return !a || b.template[0] > a.template[0] ? b : a;
+      }, null);
+      const chosen = better && better.score >= final.score - 0.04 ? better : final;
+      chosen.ms = Date.now() - t0;
+      chosen.attempts = results.length;
+      state.last = chosen;
+      return chosen;
+    });
+  }
+
+  function alignOnce(imageData, sourceCanvas, frac) {
     return ensureRef().then(function (okRef) {
       if (!okRef) return { ok: false, reason: 'sin-referencia' };
       const W = imageData.width;
       const H = imageData.height;
       const crop = {
-        x0: Math.round(W * CROP.x0),
-        y0: Math.round(H * CROP.y0),
-        w: Math.round(W * (CROP.x1 - CROP.x0)),
-        h: Math.round(H * (CROP.y1 - CROP.y0)),
+        x0: Math.round(W * frac.x0),
+        y0: Math.round(H * frac.y0),
+        w: Math.round(W * (frac.x1 - frac.x0)),
+        h: Math.round(H * (frac.y1 - frac.y0)),
       };
       const t0 = Date.now();
 
@@ -412,10 +457,10 @@
         const W = imageData.width;
         const H = imageData.height;
         const crop = {
-          x0: Math.round(W * CROP.x0),
-          y0: Math.round(H * CROP.y0),
-          w: Math.round(W * (CROP.x1 - CROP.x0)),
-          h: Math.round(H * (CROP.y1 - CROP.y0)),
+          x0: Math.round(W * CROPS[0].x0),
+          y0: Math.round(H * CROPS[0].y0),
+          w: Math.round(W * (CROPS[0].x1 - CROPS[0].x0)),
+          h: Math.round(H * (CROPS[0].y1 - CROPS[0].y0)),
         };
         const L = FINAL_LEVEL;
         const f = (s * L) / WORLD;
