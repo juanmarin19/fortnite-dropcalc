@@ -1,20 +1,58 @@
 # Fortnite Drop Calculator
 
-Calculadora de drops para Fortnite: marcás dónde querés caer y por dónde pasa el bus, y te
-calcula **dónde saltar**, cuándo se despliega el planeador, cuándo se corta y cuándo se reabre,
-con el tiempo de reapertura.
+Calculadora de drops para Fortnite: marcás dónde querés caer y de dónde sale el bus, y te
+calcula **dónde saltar**, cuándo se despliega el planeador, cuándo se corta y cuándo se
+reabre, con el tiempo de reapertura. Ahora también **sacás la ruta del bus de una captura
+de pantalla**: subís la captura, la app detecta la línea y arma la mejor ruta sola.
 
 **Todo el cálculo corre en tu navegador.** No hay backend, ni API, ni login, ni se manda nada a
 ningún servidor: es una carpeta de archivos estáticos.
 
 ## Cómo se usa
 
-1. Un clic en el mapa marca el **destino** (el pin rojo).
+### A mano (3 clics)
+
+1. Un clic en el mapa marca el **destino** (el pin rojo "LANDING").
 2. Dos clics más marcan la **entrada** y la **salida** del bus (los dos círculos, arrastrables
    para ajustarlos).
-3. Con el tercer clic ya te dibuja la ruta: 🔵 salto · 🪂 despliegue · ✂️ corte · 🟣 reapertura.
+3. Con el tercer clic ya te dibuja **la mejor ruta**: 🔵 saltar · 🪂 deploy · ✂️ corte ·
+   🟣 reapertura.
 
-Los botones son **Limpiar bus** (vuelve a marcar el bus sin perder el destino) y **Limpiar todo**.
+### Desde una captura del bus
+
+1. Marcá el destino con un clic en el mapa.
+2. Botón **Subir captura del bus**. Podés arrastrar la imagen, elegir un archivo o pegarla
+   con **Ctrl+V**.
+3. La app detecta la línea del bus en la captura, la ubica sobre el mapa y calcula la ruta:
+   te muestra **dónde saltar**, el **pin de landing** y **dónde cortar**.
+4. Si la captura no quedó exactamente alineada, **Ajustar sobre el mapa**: arrastrás las dos
+   esquinas de la captura hasta que coincida con el mapa y aplicás. La ruta se recalcula sola.
+5. Si la detección falla (captura borrosa, línea tapada, otro color), **Marcar la línea a mano**:
+   dos clics sobre la línea del bus en la captura y listo.
+6. El botón **Invertir sentido** da vuelta el bus (los tiempos se miden desde el inicio del bus;
+   el sentido de la línea detectada no siempre se puede adivinar).
+
+La captura se procesa localmente, en un canvas del navegador. No se sube a ningún lado.
+
+## Cómo funciona la detección de la línea
+
+Está en `shot.js` y no usa ningún servicio externo ni modelo de IA:
+
+1. Se arma una **máscara de píxeles cian brillantes**: es el color con el que el mapa del juego
+   dibuja la ruta (línea punteada con flechitas), así que se descarta el mar, el terreno y la UI.
+2. Sobre esa máscara se busca la **recta con más apoyo** (RANSAC) y se refina por mínimos
+   cuadrados. Los extremos salen de los percentiles de la proyección, y se validan la finura de
+   la línea (que no sea una mancha de color), el largo y la saturación.
+3. La captura se **ubica sobre el mapa** con una estimación inicial; después se puede corregir
+   a mano con las esquinas (escala y posición, siempre norte-arriba).
+4. La línea detectada se **extiende hasta los bordes del mundo** (el bus cruza todo el mapa) y
+   se calcula la ruta con el mismo modelo de siempre.
+
+## Solo la mejor ruta
+
+Antes la app dibujaba hasta 3 rutas; ahora dibuja **una sola, la mejor**, con los marcadores
+bien etiquetados: `SALTAR`, `DEPLOY`, `CORTE`, `LANDING` y el rótulo de reapertura. El resumen
+de la izquierda muestra los tiempos desde el inicio de la línea del bus.
 
 ## Dropmap (puntos de caída)
 
@@ -37,21 +75,20 @@ Está todo en `app.js`, en una sola constante por concepto.
 | Unidad | 1 uTitan = 104 unidades del juego |
 | Caída directa | si la distancia al destino es ≤ 100 uTitan |
 | Reparto (drop largo) | 58% freefall · 28% glide · 8% cut-fall · 6% glide final |
-| Punto de salto | el más cercano al destino sobre el bus (como el original); con `SELECT_MODE = 'minTime'` se elige el de tiempo mínimo |
-| Rutas dibujadas | hasta 3, separadas al menos 0,03 en `t` (posición sobre el bus) |
+| Ruta dibujada | 1, la mejor: la del bus más cercano al destino (como el original) |
+| Punto de salto | con `SELECT_MODE = 'minTime'` en `app.js` se elige el de tiempo mínimo |
 | Rótulo Re-Open | el instante real en que se llega a ese marcador |
 
 Dos detalles que conviene tener claros:
 
-- **El punto de salto replica al original**: se salta en el punto del bus más cercano al destino
-  (`t` de la proyección perpendicular). Con `SELECT_MODE = 'minTime'` en `app.js` se elige el que
-  minimiza tiempoBus + tiempoAire: el mínimo está donde el destino queda a
-  `acos(vAire / vBus) ≈ 55°` del rumbo del bus, y sobre 20.000 casos llega ≈0,8 s antes de mediana
-  (hasta ≈10,9 s).
+- **La ruta que se elige**: por defecto es la del bus más cercano a la proyección del destino
+  (lo que hace el original). Con `SELECT_MODE = 'minTime'` se elige la de llegada más rápida:
+  el mínimo está donde el destino queda a `acos(vAire / vBus) ≈ 55°` del rumbo del bus, y sobre
+  20.000 casos llega ≈0,8 s antes de mediana (hasta ≈10,9 s).
 - **El rótulo Re-Open**: la fórmula clásica (`bus + caída libre + primer planeo`) apunta al
-  instante del *corte*, no al de la reapertura, y queda corta en `t_cutfall` (1,5 s en el caso de
-  prueba: dice 22,9 s para un punto que se alcanza a los 24,5 s). Acá se usa el instante real; si
-  lo querés con la fórmula clásica, se cambia en `app.js`:
+  instante del *corte*, no al de la reapertura, y queda corta en `t_cutfall` (1,5 s en el caso
+  de prueba: dice 22,9 s para un punto que se alcanza a los 24,5 s). Acá se usa el instante
+  real; si lo querés con la fórmula clásica, se cambia en `app.js`:
   `const BADGE_MODE = 'titan';`
 
 ## Correrlo en local
@@ -79,7 +116,7 @@ Los tiles se enlazan directo desde fortnite.gg (`maps/{version}/{z}/{x}/{y}.webp
 más nítidos para esta isla. La versión que está puesta es la **44-2** (mapa actual Battle Royale,
 temporada 44). Cuando Fortnite cambie de temporada hay que mirar la versión cargada en el
 mapa de fortnite.gg (`window.MapCfg` o la URL de las teselas) y actualizar `TILE_VERSION` en
-`app.js`.
+`app.js` y `dropmap.js`.
 
 ## Actualizar Leaflet
 

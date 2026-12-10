@@ -5,13 +5,14 @@
 
    Modelo (el mismo que usa Titan Dropcalc):
      · 3 clics: destino, entrada del bus y salida del bus (el 3º calcula).
+       La línea del bus también se puede sacar de una captura (ver shot.js).
      · 400 puntos candidatos sobre la línea del bus (t = l / 399) más la
        proyección del destino.
-     · Cada candidato se evalúa como tiempo de bus + tiempo de vuelo, y las
-       rutas se ordenan por cercanía al destino (como el original).
+     · Cada candidato se evalúa como tiempo de bus + tiempo de vuelo y se elige
+       el mejor: el del bus más cercano a la proyección del destino (como el
+       original). Se dibuja UNA sola ruta, la mejor.
      · Vuelo: si la distancia al destino es <= 100 uTitan, una sola caída libre;
        si no, se reparte 58% freefall / 28% glide / 8% cut-fall / 6% glide final.
-     · Se dibujan hasta 3 rutas, separadas al menos 0.03 en t.
      · Velocidades: bus 73.3 · caída libre 48 · planeo 34 (uTitan/s); verticales
        120/40 con el bus a 850, y 1 uTitan = 104 unidades del juego.
    ============================================================================= */
@@ -28,16 +29,13 @@
   const V_GLIDE_V = 40; // caída vertical planeando (paridad con el original)
   const BUS_ALTITUDE = 850; // altitud del bus sobre el suelo
   const CANDIDATES = 400; // muestras sobre la línea del bus
-  const MIN_SEP_T = 0.03; // separación mínima en t (posición sobre el bus)
-  const MAX_ROUTES = 3;
-  /* Orden de las rutas:
-       'titan'   = por cercanía al destino sobre el bus (lo que hace el original).
-       'minTime' = por tiempo total de llegada mínimo.                        */
+  /* Qué ruta se considera la mejor:
+       'titan'   = la del bus más cercano al destino (lo que hace el original).
+       'minTime' = la de tiempo total de llegada mínimo.                        */
   const SELECT_MODE = 'titan';
   const FR = { ff: 0.58, glide1: 0.28, cut: 0.08, glide2: 0.06 };
 
-  const ROUTE_COLORS = ['#5b7fff', '#facc15', '#c0c0c0']; // línea 100
-  const WIGGLE = [0, 0.05, -0.05]; // línea 512
+  const ROUTE_COLOR = '#5b7fff'; // color de la única ruta dibujada
 
   /* d(e, t, r) = { x: e.x + t.x*r*104, y: e.y + t.y*r*104 }  — línea 101-103 */
   function d(p, n, r) {
@@ -129,8 +127,9 @@
     };
   }
 
-  /* Barrido de 400 candidatos (+ la proyección del destino) y selección de las
-     3 mejores rutas, igual que el original. — 444-500 */
+  /* Barrido de 400 candidatos (+ la proyección del destino) y selección de la
+     mejor ruta: se evalúan todos y gana el que corresponde según SELECT_MODE.
+     Devuelve una lista de 1 elemento para no tocar el resto del dibujo.      */
   function computeRoutes(landing, busStart, busEnd) {
     const dx = busEnd.x - busStart.x;
     const dy = busEnd.y - busStart.y;
@@ -144,35 +143,22 @@
       Math.min(1, ((landing.x - busStart.x) * dx + (landing.y - busStart.y) * dy) / len2),
     );
 
-    const all = [];
+    let best = null;
     for (const t of [tProj, ...Array.from({ length: CANDIDATES }, (_, l) => l / (CANDIDATES - 1))]) {
       const jump = { x: busStart.x + dx * t, y: busStart.y + dy * t };
       const ev = evaluate(jump, landing, busStart);
-      if (ev) all.push(Object.assign({}, ev, { t: t, jumpPoint: jump }));
-    }
-
-    all.sort(function (a, b) {
-      return SELECT_MODE === 'titan'
-        ? Math.abs(a.t - tProj) - Math.abs(b.t - tProj)
-        : a.totalTime - b.totalTime;
-    });
-
-    const out = [];
-    for (const e of all) {
-      if (out.every((s) => Math.abs(s.t - e.t) >= MIN_SEP_T)) {
-        out.push(e);
-        if (out.length === MAX_ROUTES) break;
+      if (!ev) continue;
+      const candidate = Object.assign({}, ev, { t: t, jumpPoint: jump });
+      if (
+        !best ||
+        (SELECT_MODE === 'titan'
+          ? Math.abs(candidate.t - tProj) < Math.abs(best.t - tProj)
+          : candidate.totalTime < best.totalTime)
+      ) {
+        best = candidate;
       }
     }
-    if (out.length < MAX_ROUTES) {
-      for (const e of all) {
-        if (out.indexOf(e) === -1) {
-          out.push(e);
-          if (out.length === MAX_ROUTES) break;
-        }
-      }
-    }
-    return out;
+    return best ? [best] : [];
   }
 
   /* Etiqueta del original: bus + caída libre + primer planeo.
@@ -268,36 +254,22 @@
     routes: [],
   };
 
-  /* Curva de los trazados secundarios — líneas 526-542 */
-  function bow(from, to, r) {
-    const ax = to.x - from.x;
-    const ay = to.y - from.y;
-    const o = Math.sqrt(ax * ax + ay * ay);
-    const n = Math.max(20, Math.floor(o / 120));
-    const ix = -ay / o;
-    const iy = ax / o;
-    const c = o * r;
-    const pts = [];
-    for (let t = 0; t <= n; t++) {
-      const rr = t / n;
-      const x = from.x + ax * rr;
-      const y = from.y + ay * rr;
-      const f = Math.sin(rr * Math.PI) * c;
-      pts.push([y + iy * f, x + ix * f]); // [lat = y, lng = x]
-    }
-    return pts;
-  }
-
-  function pinIcon(color) {
+  function pinIcon(color, label) {
+    const badge = label
+      ? '<div class="mk-badge" style="border:1px solid ' + color + '">' + label + '</div>'
+      : '';
     return L.divIcon({
       className: '',
       html:
+        '<div class="mk-icon">' +
         '<svg class="mk-pin" width="28" height="40" viewBox="0 0 28 40">' +
         '<path d="M14,38 C14,38 26,22 26,14 A12,12 0 0,0 2,14 C2,22 14,38 14,38 Z" fill="' +
         color +
         '" stroke="#fff" stroke-width="2"/>' +
-        '<circle cx="14" cy="14" r="5" fill="#fff"/></svg>',
-      iconSize: [28, 40],
+        '<circle cx="14" cy="14" r="5" fill="#fff"/></svg>' +
+        badge +
+        '</div>',
+      iconSize: [28, label ? 60 : 40],
       iconAnchor: [14, 40],
     });
   }
@@ -353,133 +325,129 @@
     layers.routes = [];
   }
 
-  /* Trazado de las rutas — líneas 503-621 */
+  /* Trazado de la única ruta (la mejor). Los estilos son los que usaba el
+     original para la ruta principal: picada y planeo en azul discontinuo, el
+     corte en azul sólido y el planeo final en gris discontinuo.            */
   function drawRoutes(routes) {
     clearRoutes();
+    const route = routes[0];
+    if (!route) return;
 
-    routes.forEach(function (route, k) {
-      const primary = k === 0;
-      const color = ROUTE_COLORS[k];
-      const wig = WIGGLE[k];
-
-      route.segments.forEach(function (seg) {
-        const isLastGlide = seg.type === 'glide' && seg.to === route.landingPoint;
-
-        let dash;
-        let weight = primary ? 2.5 : 2;
-        let opacity = primary ? 0.9 : 0.55;
-
-        if (seg.type !== 'freefall' && (seg.type !== 'glide' || isLastGlide)) {
-          if (seg.type === 'cut-fall') {
-            weight = primary ? 2.5 : 2;
-          } else if (isLastGlide) {
-            dash = '6,5';
-            weight = primary ? 2 : 1.5;
-            opacity = primary ? 0.7 : 0.45;
-          }
-        } else {
-          dash = '10,8';
-          weight = primary ? 3 : 2.2;
-        }
-
-        const lineColor = isLastGlide ? '#94a3b8' : color;
-        const pts =
-          wig !== 0
-            ? bow(seg.from, seg.to, wig)
-            : [
-                [seg.from.y, seg.from.x],
-                [seg.to.y, seg.to.x],
-              ];
-
-        layers.routes.push(
-          L.polyline(pts, {
-            color: lineColor,
+    route.segments.forEach(function (seg) {
+      const isLastGlide = seg.type === 'glide' && seg.to === route.landingPoint;
+      let dash = '10,8';
+      let weight = 3;
+      let opacity = 0.9;
+      let color = ROUTE_COLOR;
+      if (seg.type === 'cut-fall') {
+        dash = null;
+        weight = 2.5;
+      } else if (isLastGlide) {
+        dash = '6,5';
+        weight = 2;
+        opacity = 0.7;
+        color = '#94a3b8';
+      }
+      layers.routes.push(
+        L.polyline(
+          [
+            [seg.from.y, seg.from.x],
+            [seg.to.y, seg.to.x],
+          ],
+          {
+            color: color,
             weight: weight,
             opacity: opacity,
             dashArray: dash,
             lineCap: 'round',
             lineJoin: 'round',
-          }).addTo(map),
-        );
-      });
+          },
+        ).addTo(map),
+      );
+    });
 
-      /* punto de salto */
-      const js = primary ? 14 : 10;
+    /* SALTAR: el punto del bus donde hay que tirarse */
+    layers.routes.push(
+      L.marker([route.jumpPoint.y, route.jumpPoint.x], {
+        interactive: false,
+        zIndexOffset: 1300,
+        icon: L.divIcon({
+          className: '',
+          html:
+            '<div class="mk-icon"><div class="mk-jump"></div>' +
+            '<div class="mk-badge" style="border:1px solid #00d4ff">SALTAR</div></div>',
+          iconSize: [20, 40],
+          iconAnchor: [10, 10],
+        }),
+      }).addTo(map),
+    );
+
+    /* DEPLOY: donde se abre el planeador */
+    if (route.deployPoint) {
       layers.routes.push(
-        L.marker([route.jumpPoint.y, route.jumpPoint.x], {
+        L.marker([route.deployPoint.y, route.deployPoint.x], {
           interactive: false,
-          zIndexOffset: primary ? 1200 : 900,
+          zIndexOffset: 1250,
+          icon: iconMarker(32, 'paraplu', '#22c55e', 'DEPLOY', false),
+        }).addTo(map),
+      );
+    }
+
+    /* CORTE: donde se corta el planeador */
+    if (route.cutPoint) {
+      layers.routes.push(
+        L.marker([route.cutPoint.y, route.cutPoint.x], {
+          interactive: false,
+          zIndexOffset: 1100,
+          icon: iconMarker(32, 'cut', '#a3e635', 'CORTE', false),
+        }).addTo(map),
+      );
+    }
+
+    /* Re-Open: instante en que se llega al marcador de reapertura */
+    if (route.reopenPoint) {
+      layers.routes.push(
+        L.marker([route.reopenPoint.y, route.reopenPoint.x], {
+          interactive: false,
+          zIndexOffset: 1150,
           icon: L.divIcon({
             className: '',
             html:
-              '<div style="width:' +
-              js +
-              'px;height:' +
-              js +
-              'px;background:' +
-              color +
-              ';border:' +
-              (primary ? 2 : 1) +
-              'px solid #fff;border-radius:50%;box-shadow:0 0 8px ' +
-              color +
-              '80;"></div>',
-            iconSize: [js, js],
-            iconAnchor: [js / 2, js / 2],
+              '<div class="mk-reopen"><div class="ring"></div>' +
+              '<div class="lbl">Reabre ~' +
+              reopenLabelSeconds(route) +
+              's</div></div>',
+            iconSize: [14, 36],
+            iconAnchor: [7, 7],
           }),
         }).addTo(map),
       );
+    }
+  }
 
-      /* DEPLOY */
-      if (route.deployPoint) {
-        const ds = primary ? 32 : 22;
-        layers.routes.push(
-          L.marker([route.deployPoint.y, route.deployPoint.x], {
-            interactive: false,
-            zIndexOffset: primary ? 1250 : 1050,
-            icon: iconMarker(ds, 'paraplu', '#22c55e', primary ? 'DEPLOY' : '', !primary),
-          }).addTo(map),
-        );
-      }
-
-      /* CUT */
-      if (route.cutPoint) {
-        const cs = primary ? 32 : 22;
-        layers.routes.push(
-          L.marker([route.cutPoint.y, route.cutPoint.x], {
-            interactive: false,
-            zIndexOffset: primary ? 1100 : 1050,
-            icon: iconMarker(cs, 'cut', '#a3e635', primary ? 'CUT' : '', !primary),
-          }).addTo(map),
-        );
-      }
-
-      /* Re-Open (sólo la ruta principal) — líneas 602-620 */
-      if (route.reopenPoint && primary) {
-        layers.routes.push(
-          L.marker([route.reopenPoint.y, route.reopenPoint.x], {
-            interactive: false,
-            zIndexOffset: 1150,
-            icon: L.divIcon({
-              className: '',
-              html:
-                '<div class="mk-reopen"><div class="ring"></div>' +
-                '<div class="lbl">Re-Open at ~' +
-                reopenLabelSeconds(route) +
-                's</div></div>',
-              iconSize: [14, 36],
-              iconAnchor: [7, 7],
-            }),
-          }).addTo(map),
-        );
-      }
-    });
+  /* Tiempos de la ruta, en segundos desde el inicio de la línea del bus. */
+  function routeTimes(route) {
+    if (!route) return null;
+    const out = {
+      jump: route.t_bus,
+      deploy: null,
+      cut: null,
+      reopen: route.reopenSeconds,
+      land: route.totalTime,
+      direct: !route.deployPoint,
+    };
+    if (route.deployPoint) {
+      out.deploy = route.t_bus + route.segments[0].time;
+      out.cut = out.deploy + route.segments[1].time;
+    }
+    return out;
   }
 
   function drawLanding(p) {
     if (layers.landing) map.removeLayer(layers.landing);
     layers.landing = L.marker([p.y, p.x], {
-      icon: pinIcon(state.color),
-      zIndexOffset: 1000,
+      icon: pinIcon(state.color, 'LANDING'),
+      zIndexOffset: 1400,
     }).addTo(map);
   }
 
@@ -543,6 +511,7 @@
     color: '#ef4444', // color por defecto del destino (línea 337)
     mode: 2, // 2 = destino, 3 = puntos del bus, 4 = ruta calculada
     routes: [],
+    locked: false, // true mientras se ajusta una captura (shot.js)
   };
 
   const $ = (id) => document.getElementById(id);
@@ -551,7 +520,7 @@
     dest: 'Clic en el mapa: destino',
     bus1: 'Clic: punto 1 del bus',
     bus2: 'Clic: punto 2 del bus',
-    done: 'Clic: nuevo destino',
+    done: 'Clic en el mapa: nuevo destino',
   };
 
   function setHint() {
@@ -565,14 +534,40 @@
           : HINTS.done;
   }
 
+  /* ---------- resumen de la ruta (tiempos desde el inicio del bus) --------- */
+  function fmtSeconds(v) {
+    return v == null ? '—' : v.toFixed(1).replace('.', ',') + ' s';
+  }
+
+  function renderSummary() {
+    const box = $('summary');
+    const route = state.routes[0];
+    const hasBus = !!(state.busStart && state.busEnd);
+    if ($('flipBus')) $('flipBus').hidden = !hasBus;
+    if (!box) return;
+    if (!route) {
+      box.hidden = true;
+      return;
+    }
+    const t = routeTimes(route);
+    $('sJump').textContent = fmtSeconds(t.jump);
+    $('sDeploy').textContent = t.direct ? 'caída directa' : fmtSeconds(t.deploy);
+    $('sCut').textContent = t.direct ? '—' : fmtSeconds(t.cut);
+    $('sReopen').textContent = t.direct ? '—' : fmtSeconds(t.reopen);
+    $('sLand').textContent = fmtSeconds(t.land);
+    box.hidden = false;
+  }
+
   function recompute() {
     if (!state.landing || !state.busStart || !state.busEnd) {
       state.routes = [];
       clearRoutes();
+      renderSummary();
       return;
     }
     state.routes = computeRoutes(state.landing, state.busStart, state.busEnd);
     drawRoutes(state.routes);
+    renderSummary();
   }
 
   function resetBus() {
@@ -583,6 +578,7 @@
     state.busStart = state.busEnd = null;
     state.routes = [];
     clearRoutes();
+    renderSummary();
     setHint();
   }
 
@@ -610,15 +606,51 @@
     setHint();
   }
 
-  /* Mismo comportamiento que las líneas 656-674 */
+  /* Aplica una línea de bus ya calculada (por ejemplo, la detectada en una
+     captura, ver shot.js) conservando el destino que haya marcado el usuario. */
+  function applyBusLine(busStart, busEnd) {
+    resetBus();
+    state.busStart = busStart;
+    state.busEnd = busEnd;
+    drawBusPoint('start', busStart);
+    drawBusPoint('end', busEnd);
+    drawBusLine();
+    state.mode = state.landing ? 4 : 2;
+    recompute();
+    setHint();
+    return state.routes[0] || null;
+  }
+
+  /* Da vuelta el sentido del bus (el tiempo se mide desde el inicio del bus). */
+  function flipBus() {
+    if (!state.busStart || !state.busEnd) return;
+    const a = state.busStart;
+    state.busStart = state.busEnd;
+    state.busEnd = a;
+    drawBusPoint('start', state.busStart);
+    drawBusPoint('end', state.busEnd);
+    drawBusLine();
+    recompute();
+    setHint();
+  }
+
+  /* Mismo comportamiento que las líneas 656-674, con dos cambios: si ya hay una
+     línea de bus (por ejemplo, de una captura) se conserva al cambiar el
+     destino, y se puede recolocar el destino sin borrar el bus. */
   map.on('click', function (e) {
+    if (state.locked) return;
     const t = { x: e.latlng.lng, y: e.latlng.lat };
 
     if (state.mode === 2) {
-      resetBus();
+      if (!state.busStart || !state.busEnd) resetBus();
       state.landing = t;
       drawLanding(t);
-      state.mode = 3;
+      if (state.busStart && state.busEnd) {
+        state.mode = 4;
+        recompute();
+      } else {
+        state.mode = 3;
+      }
       setHint();
       return;
     }
@@ -639,11 +671,15 @@
       return;
     }
 
-    /* modo 4: el original NO hace nada aquí; nosotros reiniciamos el destino */
-    resetBus();
+    /* modo 4: nuevo destino conservando la línea del bus si existe */
     state.landing = t;
     drawLanding(t);
-    state.mode = 3;
+    if (state.busStart && state.busEnd) {
+      recompute();
+    } else {
+      resetBus();
+      state.mode = 3;
+    }
     setHint();
   });
 
@@ -655,6 +691,7 @@
     if (state.landing) state.mode = 3;
     setHint();
   });
+  $('flipBus').addEventListener('click', flipBus);
 
   setHint();
 
@@ -662,12 +699,17 @@
   window.DROPCALC = {
     computeRoutes: computeRoutes,
     evaluate: evaluate,
+    routeTimes: routeTimes,
     originalLabelSeconds: originalLabelSeconds,
     reopenLabelSeconds: reopenLabelSeconds,
     state: state,
     map: map,
     capas: { fgg: capaFgg },
+    world: { WORLD: WORLD, HALF: HALF, BOUNDS: BOUNDS, VIEW_BOUNDS: VIEW_BOUNDS },
     load: load,
+    applyBusLine: applyBusLine,
+    flipBus: flipBus,
+    resetAll: resetAll,
     /* Caso de prueba: destino al sur, bus de oeste a este */
     loadDemo: function () {
       load(

@@ -6,7 +6,7 @@
     <title>Fortnite Drop Calculator — dónde saltar del bus</title>
     <meta
       name="description"
-      content="Calculadora de drops: marcá el destino y la línea del bus y te dice dónde saltar, cuándo desplegar el planeador, cuándo cortarlo y cuándo reabrirlo. Todo el cálculo corre en tu navegador."
+      content="Calculadora de drops: marcá el destino y subí una captura de la ruta del bus (o marcá el bus a mano) y te dice dónde saltar, el pin de landing y dónde cortar. Todo el cálculo corre en tu navegador."
     />
     <meta name="theme-color" content="#0b1220" />
     <link rel="icon" href="data:," />
@@ -18,6 +18,21 @@
 
     <div id="ui">
       <div class="btns">
+        <button id="captureBus" class="ghost ghost--accent" title="Subir una captura del mapa con la ruta del bus">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M4 16.5 4 7a2 2 0 0 1 2-2h9l4 4v7.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+            <path d="M9 12.2 11.2 14.4 15.4 9.6" fill="none" stroke="#00d4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M12 19v2.5M9.5 21.5 12 24l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Subir captura del bus
+        </button>
+
         <button id="clearBus" class="ghost" title="Borrar los puntos del bus">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -55,10 +70,78 @@
         </button>
       </div>
 
+      <div id="summary" class="summary" hidden>
+        <div class="summary-title">Mejor ruta <span>· desde el inicio del bus</span></div>
+        <div class="summary-row"><span>Saltar</span><b id="sJump">—</b></div>
+        <div class="summary-row"><span>Deploy</span><b id="sDeploy">—</b></div>
+        <div class="summary-row"><span>Corte</span><b id="sCut">—</b></div>
+        <div class="summary-row"><span>Reabre</span><b id="sReopen">—</b></div>
+        <div class="summary-row summary-row--total"><span>Llegada</span><b id="sLand">—</b></div>
+      </div>
+
+      <button id="flipBus" class="ghost ghost--small" title="Dar vuelta el sentido del bus" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        Invertir sentido
+      </button>
+
       <span id="hint" class="hint">Clic en el mapa: destino</span>
+    </div>
+
+    <!-- Modal de captura del bus (lo maneja shot.js) -->
+    <div id="shotModal" class="modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="shotTitle">
+        <div class="modal-head">
+          <h2 id="shotTitle">Ruta del bus desde una captura</h2>
+          <button id="shotClose" class="modal-close" title="Cerrar" aria-label="Cerrar">×</button>
+        </div>
+
+        <div id="shotDrop" class="shot-drop">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <p class="shot-drop-title">Arrastrá acá la captura del bus</p>
+          <p class="shot-drop-sub">o pegala con Ctrl+V, o elegí un archivo</p>
+          <button id="shotPick" class="ghost" type="button">Elegir archivo…</button>
+          <input id="shotFile" type="file" accept="image/*" hidden />
+        </div>
+
+        <div id="shotEditor" class="shot-editor" hidden>
+          <div class="shot-preview">
+            <canvas id="shotCanvas"></canvas>
+            <div id="shotStatus" class="shot-status"></div>
+          </div>
+          <div class="shot-side">
+            <button id="shotAdjust" class="ghost" type="button" title="Correr y escalar la captura sobre el mapa a mano">
+              Ajustar sobre el mapa
+            </button>
+            <button id="shotApply" class="ghost ghost--accent" type="button">Usar esta ruta</button>
+            <button id="shotManual" class="ghost ghost--small" type="button" title="Marcar a mano el inicio y el fin de la línea del bus">
+              Marcar la línea a mano
+            </button>
+            <p class="shot-help">
+              La captura se ubica sola sobre el mapa. Si no coincide, <b>Ajustar sobre el mapa</b>
+              te deja correr y escalarla; la ruta se recalcula al aplicar.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra del modo "ajustar captura sobre el mapa" (lo maneja shot.js) -->
+    <div id="shotAdjustBar" hidden>
+      <span class="adj-label">Arrastrá las esquinas para alinear la captura</span>
+      <label class="adj-label" for="adjOpacity" title="Opacidad de la captura">Opacidad</label>
+      <input id="adjOpacity" type="range" min="10" max="100" step="5" value="55" />
+      <button id="adjFlip" class="ghost ghost--small" type="button" title="Invertir el sentido del bus">⇄</button>
+      <button id="adjApply" class="ghost ghost--small ghost--accent" type="button">Usar esta ruta</button>
+      <button id="adjCancel" class="ghost ghost--small" type="button">Cancelar</button>
     </div>
 
     <script src="vendor/leaflet.js"></script>
     <script src="app.js"></script>
+    <script src="shot.js"></script>
   </body>
 </html>

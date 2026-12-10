@@ -2,6 +2,11 @@
   box-sizing: border-box;
 }
 
+/* que el atributo hidden gane a los display:flex/inline-flex de las clases */
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
@@ -176,4 +181,341 @@ body {
 .leaflet-container {
   background: #0b1220; /* por defecto Leaflet pone #ddd */
   cursor: crosshair;
+}
+
+/* ---------- barra: ancho fijo y variantes ---------- */
+#ui {
+  width: 252px;
+}
+
+#ui .hint {
+  display: block;
+}
+
+.ghost--accent {
+  --accent: #22d3ee;
+  border-color: rgba(34, 211, 238, 0.45);
+  background: rgba(34, 211, 238, 0.1);
+  color: #e6fbff;
+}
+
+.ghost--accent:hover {
+  background: rgba(34, 211, 238, 0.18);
+  border-color: #22d3ee;
+}
+
+.ghost--small {
+  padding: 6px 10px 6px 9px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+
+.ghost--small svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- resumen de la mejor ruta ---------- */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  font-size: 12.5px;
+}
+
+.summary-title {
+  padding: 0 4px 5px;
+  color: #7dd3fc;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.summary-title span {
+  color: #6b7f97;
+  font-weight: 400;
+  font-size: 11px;
+}
+
+.summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 4px;
+  color: #cbd5e1;
+}
+
+.summary-row b {
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.summary-row--total {
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(148, 163, 184, 0.15);
+  color: #e2e8f0;
+}
+
+.summary-row--total b {
+  color: #7dd3fc;
+}
+
+/* ---------- marcadores nuevos ---------- */
+.mk-jump {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #00d4ff;
+  border: 2px solid #fff;
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.8);
+}
+
+/* ---------- modal de captura ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  background: rgba(4, 8, 16, 0.72);
+  backdrop-filter: blur(7px);
+}
+
+.modal[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: min(1000px, 96vw);
+  max-height: 93vh;
+  overflow: auto;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: linear-gradient(180deg, rgba(19, 29, 48, 0.98), rgba(9, 15, 27, 0.99));
+  box-shadow:
+    0 30px 80px -20px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.1);
+  color: #cbd5e1;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: rgba(148, 163, 184, 0.2);
+  color: #fff;
+}
+
+.shot-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 34px 20px;
+  border: 1.5px dashed rgba(56, 189, 248, 0.42);
+  border-radius: 14px;
+  background: rgba(56, 189, 248, 0.045);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.shot-drop.dragover {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.13);
+}
+
+.shot-drop > svg {
+  width: 36px;
+  height: 36px;
+  opacity: 0.9;
+}
+
+.shot-drop-title {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.shot-drop-sub {
+  margin: 0 0 10px;
+  color: #8fa3ba;
+  font-size: 12.5px;
+}
+
+.shot-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(220px, 0.7fr);
+  gap: 16px;
+}
+
+.shot-editor[hidden] {
+  display: none;
+}
+
+.shot-preview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: #07101d;
+  overflow: hidden;
+}
+
+#shotCanvas {
+  display: block;
+  max-width: 100%;
+  max-height: 56vh;
+}
+
+.shot-status {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: rgba(2, 6, 14, 0.82);
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.shot-status--ok {
+  border: 1px solid rgba(34, 197, 94, 0.5);
+}
+
+.shot-status--warn {
+  border: 1px solid rgba(251, 191, 36, 0.5);
+}
+
+.shot-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shot-side[hidden] {
+  display: none;
+}
+
+.shot-help {
+  margin: 0;
+  color: #8fa3ba;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.shot-help b {
+  color: #cbd5e1;
+}
+
+/* ---------- barra flotante del modo ajuste ---------- */
+#shotAdjustBar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 1600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  background: linear-gradient(180deg, rgba(19, 29, 48, 0.94), rgba(9, 15, 27, 0.96));
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.9);
+  color: #d7e0ec;
+  font-size: 12.5px;
+}
+
+#shotAdjustBar[hidden] {
+  display: none;
+}
+
+#shotAdjustBar .adj-label {
+  color: #8fa3ba;
+  white-space: nowrap;
+}
+
+#shotAdjustBar input[type='range'] {
+  width: 110px;
+  accent-color: #38bdf8;
+}
+
+#shotAdjustBar .ghost {
+  width: auto;
+}
+
+.leaflet-marker-icon.shot-handle {
+  cursor: grab;
+}
+
+.shot-handle-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #22d3ee;
+  background: rgba(34, 211, 238, 0.25);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.8);
+}
+
+.shot-handle-dot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: #22d3ee;
+}
+
+.ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .shot-editor {
+    grid-template-columns: 1fr;
+  }
+  #ui {
+    width: 220px;
+  }
 }
