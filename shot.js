@@ -81,17 +81,14 @@
     ];
   }
 
-  function hexColor(c) {
-    const to = (v) => ('0' + Math.round(v).toString(16)).slice(-2);
-    return '#' + to(c[0]) + to(c[1]) + to(c[2]);
-  }
-
 /* ======================= 2. DETECCIÓN DE LA LÍNEA ======================= */
 
   /* La ruta del bus se dibuja en el mapa del juego como una línea punteada
-     cian brillante con flechitas. La detección busca esa recta: primero arma
-     una máscara de píxeles cian brillantes (sin confundirla con el mar) y
-     después busca la recta con más apoyo (RANSAC), que es la ruta.          */
+     cian brillante con flechitas. La detección arma una máscara de píxeles
+     cian brillantes y busca rectas con apoyo (RANSAC). Como el mapa tiene
+     lagos/ríos cian que también forman manchas, se prueban **varias** rectas
+     candidatas (quitando los píxeles ya explicados por cada una) y se elige la
+     que parece una ruta: larga, fina y de color bien saturado.              */
   function detectBusLine(image, debug) {
     const W = image.width | 0;
     const H = image.height | 0;
@@ -100,218 +97,304 @@
     const diag = Math.hypot(W, H);
 
     /* 1) máscara de píxeles cian brillantes */
-    const pts = [];
-    for (let y = 0; y < H; y++) {
-      const row = y * W;
-      for (let x = 0; x < W; x++) {
-        const p = (row + x) * 4;
-        const r = data[p];
-        const g = data[p + 1];
-        const b = data[p + 2];
-        if (g > 115 && b > 120 && g - r > 70 && b - r > 80 && b >= g - 25) {
-          pts.push(x, y);
+    const mask = new Uint8Array(N);
+    for (let i = 0, p = 0; i < N; i++, p += 4) {
+      const r = data[p];
+      const g = data[p + 1];
+      const b = data[p + 2];
+      if (g > 115 && b > 120 && g - r > 70 && b - r > 80 && b >= g - 25) mask[i] = 1;
+    }
+
+    /* 2) descartar manchas grandes: los lagos/ríos cian también entran en la
+       máscara, pero son regiones rellenas; los tramos de la ruta son
+       piececitas chicas (guiones/flechitas). */
+    const MAX_BLOB = 900;
+    const seen = new Uint8Array(N);
+    const stack = new Int32Array(N);
+    const keep = new Uint8Array(N);
+    for (let i = 0; i < N; i++) {
+      if (!mask[i] || seen[i]) continue;
+      let sp = 0;
+      stack[sp++] = i;
+      seen[i] = 1;
+      let area = 0;
+      const cells = [];
+      while (sp > 0) {
+        const p = stack[--sp];
+        area++;
+        if (area <= MAX_BLOB) cells.push(p);
+        const x = p % W;
+        const y = (p / W) | 0;
+        if (x > 0 && mask[p - 1] && !seen[p - 1]) {
+          seen[p - 1] = 1;
+          stack[sp++] = p - 1;
+        }
+        if (x < W - 1 && mask[p + 1] && !seen[p + 1]) {
+          seen[p + 1] = 1;
+          stack[sp++] = p + 1;
+        }
+        if (y > 0 && mask[p - W] && !seen[p - W]) {
+          seen[p - W] = 1;
+          stack[sp++] = p - W;
+        }
+        if (y < H - 1 && mask[p + W] && !seen[p + W]) {
+          seen[p + W] = 1;
+          stack[sp++] = p + W;
         }
       }
+      if (area <= MAX_BLOB) {
+        for (let k = 0; k < cells.length; k++) keep[cells[k]] = 1;
+      }
+    }
+
+    /* 3) puntos para RANSAC */
+    const pts = [];
+    for (let i = 0; i < N; i++) {
+      if (!keep[i]) continue;
+      pts.push(i % W, (i / W) | 0);
     }
     const m = pts.length / 2;
     if (debug) debug.push({ mask: m });
-    if (m < 120) return { ok: false };
+    if (m < 100) return { ok: false };
 
-    /* 2) RANSAC sobre la máscara */
-    const fit = fitLineRansac(pts, m, W, H, diag);
+    /* 4) RANSAC en varias pasadas (cada una descarta sus inliers) */
+    const fits = fitLinesRansac(pts, m, W, H, diag, 5);
     if (debug) {
       debug.push({
-        ransac: fit
-          ? { inliers: fit.inliers.length, span: Math.round(fit.span), width: +fit.width.toFixed(1), thinness: +fit.thinness.toFixed(2) }
-          : null,
+        ransac: fits.map(function (f) {
+          return {
+            inliers: f.inliers.length,
+            span: Math.round(f.span),
+            width: +f.width.toFixed(1),
+            thinness: +f.thinness.toFixed(2),
+          };
+        }),
       });
     }
-    if (!fit) return { ok: false };
+    if (!fits.length) return { ok: false };
 
-    /* 3) color medio de la línea y puntaje */
-    let sumR = 0;
-    let sumG = 0;
-    let sumB = 0;
-    for (let k = 0; k < fit.inliers.length; k++) {
-      const p = fit.inliers[k] * 4;
-      sumR += data[p];
-      sumG += data[p + 1];
-      sumB += data[p + 2];
+    /* 3) puntuar cada recta como "ruta del bus" */
+    let best = null;
+    for (let i = 0; i < fits.length; i++) {
+      const fit = fits[i];
+      let sumR = 0;
+      let sumG = 0;
+      let sumB = 0;
+      for (let k = 0; k < fit.inliers.length; k++) {
+        const p = fit.inliers[k] * 4;
+        sumR += data[p];
+        sumG += data[p + 1];
+        sumB += data[p + 2];
+      }
+      const nIn = fit.inliers.length;
+      if (nIn < 100) continue;
+      const color = [Math.round(sumR / nIn), Math.round(sumG / nIn), Math.round(sumB / nIn)];
+      const maxC = Math.max(color[0], color[1], color[2]);
+      const sat = maxC > 0 ? (maxC - Math.min(color[0], color[1], color[2])) / maxC : 0;
+      const spanNorm = fit.span / diag;
+      if (spanNorm < 0.28) continue;
+      if (fit.thinness < 0.26) continue;
+      if (fit.width > diag * 0.02) continue;
+      /* una ruta es fina y "limpia" (poca máscara alrededor de la recta); una
+         línea que cruza un lago cian tiene mucha máscara en la banda. */
+      const thinFactor = 0.25 + 0.75 * Math.min(1, fit.thinness);
+      const widthFactor = 0.3 + 0.7 * Math.min(1, 5 / Math.max(1, fit.width));
+      let score =
+        Math.pow(spanNorm, 1.7) *
+        Math.min(1, nIn / 300) *
+        (0.35 + 0.65 * sat) *
+        thinFactor *
+        widthFactor;
+      const midX = (fit.a.x + fit.b.x) / 2;
+      const midY = (fit.a.y + fit.b.y) / 2;
+      const edge = Math.min(midX, W - midX, midY, H - midY) / Math.min(W, H);
+      if (edge < 0.05) score *= 0.3;
+      if (score <= 0.045) continue;
+      if (!best || score > best.score) {
+        best = {
+          a: fit.a,
+          b: fit.b,
+          color: color,
+          width: fit.width,
+          score: score,
+          count: nIn,
+          length: fit.span,
+          direction: { x: fit.ux, y: fit.uy },
+        };
+      }
     }
-    const nIn = fit.inliers.length;
-    const color = [Math.round(sumR / nIn), Math.round(sumG / nIn), Math.round(sumB / nIn)];
-    const maxC = Math.max(color[0], color[1], color[2]);
-    const sat = maxC > 0 ? (maxC - Math.min(color[0], color[1], color[2])) / maxC : 0;
-    const spanNorm = fit.span / diag;
-    let score = Math.pow(Math.min(1, spanNorm), 1.8) * Math.min(1, nIn / 250) * (0.4 + 0.6 * sat);
-
-    /* una línea de verdad es fina: si el color llena una zona (agua, nubes), la
-       "finura" cae y el candidato se descarta. */
-    if (fit.thinness < 0.26) return { ok: false };
-
-    /* los bordes de la UI y del mapa están pegados a los bordes de la imagen */
-    const midX = (fit.a.x + fit.b.x) / 2;
-    const midY = (fit.a.y + fit.b.y) / 2;
-    const edge = Math.min(midX, W - midX, midY, H - midY) / Math.min(W, H);
-    if (edge < 0.05) score *= 0.3;
-
-    if (nIn < 120 || spanNorm < 0.3 || score <= 0.12) return { ok: false };
-
-    return {
-      ok: true,
-      a: fit.a,
-      b: fit.b,
-      color: color,
-      width: fit.width,
-      score: score,
-      count: nIn,
-      length: fit.span,
-      direction: { x: fit.ux, y: fit.uy },
-    };
+    if (!best) return { ok: false };
+    return Object.assign({ ok: true }, best);
   }
 
-  /* Recta con más apoyo (RANSAC) sobre un array plano [x0,y0,x1,y1,...].
-     Devuelve la recta refinada por mínimos cuadrados, sus extremos (percentiles
-     de la proyección) y los índices de píxeles inliers.                     */
-  function fitLineRansac(flat, m, W, H, diag) {
+  /* Busca hasta `rounds` rectas con apoyo. En cada pasada se descartan los
+     inliers de la mejor recta para que la siguiente pueda encontrar otra
+     estructura (por ejemplo, la ruta cuando un lago cian ya fue explicado). */
+  function fitLinesRansac(flat, m, W, H, diag, rounds) {
     let seed = 987654321;
     const rnd = function () {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
       return seed / 0x7fffffff;
     };
     const TOL = 3.2;
-    const iterations = 700;
-    let best = null;
-    for (let it = 0; it < iterations; it++) {
-      const i1 = (rnd() * m) | 0;
-      const i2 = (rnd() * m) | 0;
-      if (i1 === i2) continue;
-      const x1 = flat[i1 * 2];
-      const y1 = flat[i1 * 2 + 1];
-      const dx = flat[i2 * 2] - x1;
-      const dy = flat[i2 * 2 + 1] - y1;
-      const len2 = dx * dx + dy * dy;
-      if (len2 < 2500) continue; // par de puntos demasiado cerca
-      const len = Math.sqrt(len2);
-      const ux = dx / len;
-      const uy = dy / len;
-      let inl = 0;
-      for (let k = 0; k < m; k++) {
-        const px = flat[k * 2] - x1;
-        const py = flat[k * 2 + 1] - y1;
-        const d = -px * uy + py * ux;
-        if (d < TOL && d > -TOL) inl++;
-      }
-      if (!best || inl > best.inl) {
-        best = { inl: inl, cx: x1, cy: y1, ux: ux, uy: uy };
-        if (inl > m * 0.75) break;
-      }
-    }
-    if (!best || best.inl < 120) return null;
+    const active = new Uint8Array(m);
+    active.fill(1);
+    const out = [];
+    for (let round = 0; round < rounds; round++) {
+      /* puntos activos disponibles */
+      let activeCount = 0;
+      for (let k = 0; k < m; k++) if (active[k]) activeCount++;
+      if (activeCount < 120) break;
 
-    /* refinar con los inliers del mejor modelo (2 pasadas de mínimos cuadrados) */
-    let cx = best.cx;
-    let cy = best.cy;
-    let ux = best.ux;
-    let uy = best.uy;
-    let inliers = [];
-    let span = 0;
-    for (let pass = 0; pass < 2; pass++) {
-      let scx = 0;
-      let scy = 0;
-      let count = 0;
-      for (let k = 0; k < m; k++) {
-        const x = flat[k * 2];
-        const y = flat[k * 2 + 1];
-        const d = -(x - cx) * uy + (y - cy) * ux;
-        if (d < TOL && d > -TOL) {
-          scx += x;
-          scy += y;
-          count++;
-        }
-      }
-      if (count < 3) return null;
-      scx /= count;
-      scy /= count;
-      let cxx = 0;
-      let cyy = 0;
-      let cxy = 0;
-      for (let k = 0; k < m; k++) {
-        const x = flat[k * 2];
-        const y = flat[k * 2 + 1];
-        const d = -(x - cx) * uy + (y - cy) * ux;
-        if (d < TOL && d > -TOL) {
-          cxx += (x - scx) * (x - scx);
-          cyy += (y - scy) * (y - scy);
-          cxy += (x - scx) * (y - scy);
-        }
-      }
-      const theta = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
-      ux = Math.cos(theta);
-      uy = Math.sin(theta);
-      cx = scx;
-      cy = scy;
-
-      /* extremos e inliers finales */
-      inliers = [];
-      const proj = [];
-      const idx = [];
-      for (let k = 0; k < m; k++) {
-        const x = flat[k * 2];
-        const y = flat[k * 2 + 1];
-        const d = -(x - cx) * uy + (y - cy) * ux;
-        if (d < TOL && d > -TOL) {
-          inliers.push(y * W + x);
-          proj.push((x - cx) * ux + (y - cy) * uy);
-          idx.push(k);
-        }
-      }
-      if (proj.length < 120) return null;
-      const sorted = proj.slice().sort(function (a, b) {
-        return a - b;
-      });
-      const lo = sorted[Math.floor(sorted.length * 0.005)];
-      const hi = sorted[Math.floor(sorted.length * 0.995)];
-      span = hi - lo;
-      if (pass === 1) {
-        /* ancho: p90 de la distancia a la recta de todos los puntos cercanos, y
-           "finura": proporción de los píxeles del entorno que están sobre la
-           recta. Una línea fina tiene finura alta; una mancha de color (agua,
-           nubes) tiene píxeles por todos lados y finura baja.               */
-        const perp = [];
-        let near = 0;
-        let band = 0;
+      /* RANSAC */
+      let best = null;
+      const iterations = 900;
+      for (let it = 0; it < iterations; it++) {
+        const i1 = (rnd() * m) | 0;
+        const i2 = (rnd() * m) | 0;
+        if (i1 === i2 || !active[i1] || !active[i2]) continue;
+        const x1 = flat[i1 * 2];
+        const y1 = flat[i1 * 2 + 1];
+        const dx = flat[i2 * 2] - x1;
+        const dy = flat[i2 * 2 + 1] - y1;
+        const len2 = dx * dx + dy * dy;
+        if (len2 < 2500) continue;
+        const len = Math.sqrt(len2);
+        const ux = dx / len;
+        const uy = dy / len;
+        let inl = 0;
         for (let k = 0; k < m; k++) {
+          if (!active[k]) continue;
+          const px = flat[k * 2] - x1;
+          const py = flat[k * 2 + 1] - y1;
+          const d = -px * uy + py * ux;
+          if (d < TOL && d > -TOL) inl++;
+        }
+        if (!best || inl > best.inl) {
+          best = { inl: inl, cx: x1, cy: y1, ux: ux, uy: uy };
+          if (inl > activeCount * 0.8) break;
+        }
+      }
+      if (!best || best.inl < 120) break;
+
+      /* refinar por mínimos cuadrados sobre los inliers activos */
+      let cx = best.cx;
+      let cy = best.cy;
+      let ux = best.ux;
+      let uy = best.uy;
+      let inliers = [];
+      let span = 0;
+      let width = 1;
+      let thinness = 0;
+      let loT = 0;
+      let hiT = 0;
+      let okFit = false;
+      for (let pass = 0; pass < 2; pass++) {
+        let scx = 0;
+        let scy = 0;
+        let count = 0;
+        for (let k = 0; k < m; k++) {
+          if (!active[k]) continue;
           const x = flat[k * 2];
           const y = flat[k * 2 + 1];
-          const d = Math.abs(-(x - cx) * uy + (y - cy) * ux);
-          if (d < 14) {
-            band++;
-            if (d < TOL) near++;
+          const d = -(x - cx) * uy + (y - cy) * ux;
+          if (d < TOL && d > -TOL) {
+            scx += x;
+            scy += y;
+            count++;
           }
-          if (d < 14) perp.push(d);
         }
-        perp.sort(function (a, b) {
+        if (count < 3) break;
+        scx /= count;
+        scy /= count;
+        let cxx = 0;
+        let cyy = 0;
+        let cxy = 0;
+        for (let k = 0; k < m; k++) {
+          if (!active[k]) continue;
+          const x = flat[k * 2];
+          const y = flat[k * 2 + 1];
+          const d = -(x - cx) * uy + (y - cy) * ux;
+          if (d < TOL && d > -TOL) {
+            cxx += (x - scx) * (x - scx);
+            cyy += (y - scy) * (y - scy);
+            cxy += (x - scx) * (y - scy);
+          }
+        }
+        const theta = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+        ux = Math.cos(theta);
+        uy = Math.sin(theta);
+        cx = scx;
+        cy = scy;
+
+        inliers = [];
+        const proj = [];
+        for (let k = 0; k < m; k++) {
+          if (!active[k]) continue;
+          const x = flat[k * 2];
+          const y = flat[k * 2 + 1];
+          const d = -(x - cx) * uy + (y - cy) * ux;
+          if (d < TOL && d > -TOL) {
+            inliers.push(y * W + x);
+            proj.push((x - cx) * ux + (y - cy) * uy);
+          }
+        }
+        if (proj.length < 120) break;
+        const sorted = proj.slice().sort(function (a, b) {
           return a - b;
         });
-        const p90 = perp.length ? perp[Math.floor(perp.length * 0.9)] : 2;
-        const width = Math.max(1, 2 * p90);
-        const thinness = band > 0 ? near / band : 0;
-        if (width > diag * 0.02) return null;
-        return {
-          a: { x: cx + ux * lo, y: cy + uy * lo },
-          b: { x: cx + ux * hi, y: cy + uy * hi },
-          ux: ux,
-          uy: uy,
-          span: span,
-          width: width,
-          thinness: thinness,
-          inliers: inliers,
-          count: inliers.length,
-        };
+        const lo = sorted[Math.floor(sorted.length * 0.005)];
+        const hi = sorted[Math.floor(sorted.length * 0.995)];
+        loT = lo;
+        hiT = hi;
+        span = hi - lo;
+        if (pass === 1) {
+          const perp = [];
+          let near = 0;
+          let band = 0;
+          for (let k = 0; k < m; k++) {
+            if (!active[k]) continue;
+            const x = flat[k * 2];
+            const y = flat[k * 2 + 1];
+            const d = Math.abs(-(x - cx) * uy + (y - cy) * ux);
+            if (d < 14) {
+              band++;
+              if (d < TOL) near++;
+              perp.push(d);
+            }
+          }
+          perp.sort(function (a, b) {
+            return a - b;
+          });
+          const p90 = perp.length ? perp[Math.floor(perp.length * 0.9)] : 2;
+          width = Math.max(1, 2 * p90);
+          thinness = band > 0 ? near / band : 0;
+          okFit = true;
+        }
+      }
+      if (!okFit || inliers.length < 120) break;
+
+      out.push({
+        a: { x: cx + ux * loT, y: cy + uy * loT },
+        b: { x: cx + ux * hiT, y: cy + uy * hiT },
+        ux: ux,
+        uy: uy,
+        span: span,
+        width: width,
+        thinness: thinness,
+        inliers: inliers,
+      });
+
+      /* descartar los píxeles que explica esta recta, para la próxima pasada */
+      for (let k = 0; k < m; k++) {
+        if (!active[k]) continue;
+        const x = flat[k * 2];
+        const y = flat[k * 2 + 1];
+        const d = -(x - cx) * uy + (y - cy) * ux;
+        if (d < TOL && d > -TOL) active[k] = 0;
       }
     }
-    return null;
+    return out;
   }
 
   /* ======================= 3. ESTADO Y DOM ================================ */
@@ -358,7 +441,10 @@
 
   function updateButtons() {
     const line = currentLine();
-    $('shotApply').disabled = !line;
+    const an = shot.analysis;
+    const aligning = !!(an && an.aligning);
+    const failed = !!(an && an.alignDone && an.alignResult && !an.alignResult.ok);
+    $('shotApply').disabled = !line || aligning || failed;
     $('shotAdjust').disabled = !shot.img;
     $('shotManual').textContent = shot.manualMode ? 'Cancelar marcado a mano' : 'Marcar la línea a mano';
   }
@@ -446,11 +532,14 @@
       width: w,
       height: h,
       imageData: imageData,
+      canvas: canvas,
       line: line,
       transform: transform,
       pxToNatural: nw / w,
       naturalW: nw,
       naturalH: nh,
+      alignResult: null,
+      aligning: false,
       analyzedAt: Date.now(),
     };
     shot.manual = null;
@@ -462,15 +551,80 @@
     updateButtons();
 
     if (line.ok) {
-      setStatus(
-        'Línea del bus detectada (color ' +
-          hexColor(line.color) +
-          '). Revisá la alineación con "Ajustar sobre el mapa" si hace falta.',
-        'ok',
-      );
+      setStatus('Línea del bus detectada. Alineando la captura con el mapa…', 'ok');
     } else {
       setStatus('No pude detectar la línea del bus. Probá otra captura o marcá la línea a mano.', 'warn');
     }
+    startAutoAlign();
+  }
+
+  /* Lanza la alineación automática contra la referencia embebida del mapa. */
+  function startAutoAlign() {
+    const an = shot.analysis;
+    if (!an) return;
+    if (!window.MAPALIGN) {
+      an.alignDone = true;
+      an.alignResult = null;
+      updateButtons();
+      return;
+    }
+    an.aligning = true;
+    an.alignDone = false;
+    updateButtons();
+    window.MAPALIGN.align(an.imageData, an.canvas)
+      .then(function (res) {
+        if (!shot.analysis || shot.analysis !== an) return;
+        an.aligning = false;
+        an.alignDone = true;
+        an.alignResult = res;
+        if (res && res.ok) {
+          /* la transformación viene en píxeles de análisis; la app usa px
+             naturales de la imagen */
+          const k = an.naturalW / an.width;
+          an.transform = { s: res.s / k, ox: res.ox, oy: res.oy };
+          if (shot.adjust) applyTransformToAdjust(res);
+          const pct = Math.round(res.score * 100);
+          if (res.confident) {
+            setStatus('Captura ubicada automáticamente en el mapa. Ruta lista.', 'ok');
+          } else {
+            setStatus(
+              'Captura ubicada automáticamente. Si la ruta no coincide, ajustá la captura a mano.',
+              'warn',
+            );
+          }
+        } else {
+          setStatus(
+            'No pude ubicar la captura automáticamente. Probá con la captura completa del mapa o usá "Ajustar sobre el mapa".',
+            'warn',
+          );
+        }
+        renderPreview();
+        updateButtons();
+      })
+      .catch(function (e) {
+        an.aligning = false;
+        an.alignDone = true;
+        setStatus('Error alineando la captura: ' + String(e && e.message ? e.message : e), 'warn');
+        updateButtons();
+      });
+  }
+
+  /* Cuando termina la alineación estando en modo ajuste, mueve la capa. */
+  function applyTransformToAdjust(res) {
+    const adj = shot.adjust;
+    if (!adj) return;
+    const an = shot.analysis;
+    const k = an.naturalW / an.width;
+    const t = adj.t;
+    t.s = res.s / k;
+    t.ox = res.ox;
+    t.oy = res.oy;
+    const b = boundsOf(t, adj.imgW, adj.imgH);
+    adj.imageLayer.setBounds(b);
+    adj.rect.setBounds(b);
+    adj.handles[0].setLatLng(b.getNorthEast());
+    adj.handles[1].setLatLng(b.getSouthWest());
+    updateAdjustLine();
   }
 
   /* ======================= 5. VISTA PREVIA ================================ */
@@ -820,6 +974,23 @@
     loadImageURL: loadImageURL,
     file: readFile,
     state: shot,
+    /* Espera a que termine la alineación automática (tests). */
+    waitAligned: function (timeout) {
+      const limit = timeout || 20000;
+      const t0 = Date.now();
+      return new Promise(function (resolve) {
+        const timer = setInterval(function () {
+          const an = shot.analysis;
+          if (an && an.alignDone) {
+            clearInterval(timer);
+            resolve(an.alignResult);
+          } else if (Date.now() - t0 > limit) {
+            clearInterval(timer);
+            resolve(null);
+          }
+        }, 50);
+      });
+    },
     /* Carga una dataURL y devuelve la línea detectada (para tests). */
     analyzeDataURL: function (url) {
       return new Promise(function (resolve, reject) {
@@ -838,3 +1009,5 @@
     },
   };
 })();
+
+

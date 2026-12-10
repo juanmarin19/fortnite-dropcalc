@@ -18,19 +18,19 @@ ningún servidor: es una carpeta de archivos estáticos.
 3. Con el tercer clic ya te dibuja **la mejor ruta**: 🔵 saltar · 🪂 deploy · ✂️ corte ·
    🟣 reapertura.
 
-### Desde una captura del bus
+### Desde una captura del bus (automático)
 
 1. Marcá el destino con un clic en el mapa.
 2. Botón **Subir captura del bus**. Podés arrastrar la imagen, elegir un archivo o pegarla
    con **Ctrl+V**.
-3. La app detecta la línea del bus en la captura, la ubica sobre el mapa y calcula la ruta:
-   te muestra **dónde saltar**, el **pin de landing** y **dónde cortar**.
-4. Si la captura no quedó exactamente alineada, **Ajustar sobre el mapa**: arrastrás las dos
-   esquinas de la captura hasta que coincida con el mapa y aplicás. La ruta se recalcula sola.
-5. Si la detección falla (captura borrosa, línea tapada, otro color), **Marcar la línea a mano**:
-   dos clics sobre la línea del bus en la captura y listo.
-6. El botón **Invertir sentido** da vuelta el bus (los tiempos se miden desde el inicio del bus;
+3. La app **ubica la captura sola sobre el mapa** (no hay que mover nada), detecta la línea
+   del bus y calcula la ruta: te muestra **dónde saltar**, el **pin de landing** y **dónde
+   cortar**. La alineación tarda ~1 s y se hace en el navegador.
+4. El botón **Invertir sentido** da vuelta el bus (los tiempos se miden desde el inicio del bus;
    el sentido de la línea detectada no siempre se puede adivinar).
+5. Sólo si algo falla (captura muy recortada, borrosa, otro mapa) tenés dos ayudas:
+   **Ajustar sobre el mapa** (correr/escalar la captura con dos esquinas) y
+   **Marcar la línea a mano** (dos clics sobre la línea en la captura).
 
 La captura se procesa localmente, en un canvas del navegador. No se sube a ningún lado.
 
@@ -39,14 +39,37 @@ La captura se procesa localmente, en un canvas del navegador. No se sube a ning�
 Está en `shot.js` y no usa ningún servicio externo ni modelo de IA:
 
 1. Se arma una **máscara de píxeles cian brillantes**: es el color con el que el mapa del juego
-   dibuja la ruta (línea punteada con flechitas), así que se descarta el mar, el terreno y la UI.
-2. Sobre esa máscara se busca la **recta con más apoyo** (RANSAC) y se refina por mínimos
-   cuadrados. Los extremos salen de los percentiles de la proyección, y se validan la finura de
-   la línea (que no sea una mancha de color), el largo y la saturación.
-3. La captura se **ubica sobre el mapa** con una estimación inicial; después se puede corregir
-   a mano con las esquinas (escala y posición, siempre norte-arriba).
-4. La línea detectada se **extiende hasta los bordes del mundo** (el bus cruza todo el mapa) y
+   dibuja la ruta (línea punteada con flechitas). Se descartan las **manchas grandes** (lagos y
+   ríos también son cian), así que quedan sólo los guiones/flechitas de la ruta.
+2. Sobre esos puntos se buscan **varias rectas candidatas** con RANSAC (cada pasada descarta los
+   píxeles que ya explica) y se elige la que parece una ruta: larga, fina, poco densa y de color
+   bien saturado.
+3. La línea detectada se **extiende hasta los bordes del mundo** (el bus cruza todo el mapa) y
    se calcula la ruta con el mismo modelo de siempre.
+
+## Cómo se alinea sola la captura
+
+Está en `align.js` y tampoco usa backend ni IA:
+
+1. La app tiene embebida una **referencia del mapa actual** en gris (`assets/map-ref.js`,
+   512×512 px, generada desde los mismos tiles que muestra el mapa).
+2. De la captura y de la referencia se calculan **bordes (Sobel)** y una versión en gris. Como
+   se comparan bordes, funciona aunque el render del juego tenga otro brillo/contraste.
+3. Se prueban muchas **escalas** posibles y, para cada una, el mejor desplazamiento por
+   **correlación cruzada normalizada**. Después se refina la mejor candidata en resoluciones
+   cada vez más finas (128 → 256 → 512), combinando bordes y gris.
+4. Si la confianza es buena, se aplica sola; si es baja, avisa y deja el ajuste manual como
+   respaldo. Nunca inventa una ruta: si no puede ubicar la captura, no deja usarla.
+
+Funciona abriendo `index.html` con doble clic (file://): la referencia va embebida como data URI.
+
+**Cuando cambie la temporada** hay que regenerar la referencia junto con la versión de tiles:
+
+```bash
+python tools/build-map-reference.py 44-2     # o la versión nueva
+```
+
+(Requiere Python 3 + Pillow. Se ejecuta una vez; genera `assets/map-ref.js`.)
 
 ## Solo la mejor ruta
 
@@ -119,8 +142,15 @@ En un minuto queda en `https://<usuario>.github.io/fortnite-dropcalc/`.
 Los tiles se enlazan directo desde fortnite.gg (`maps/{version}/{z}/{x}/{y}.webp`), que son los
 más nítidos para esta isla. La versión que está puesta es la **44-2** (mapa actual Battle Royale,
 temporada 44). Cuando Fortnite cambie de temporada hay que mirar la versión cargada en el
-mapa de fortnite.gg (`window.MapCfg` o la URL de las teselas) y actualizar `TILE_VERSION` en
-`app.js` y `dropmap.js`.
+mapa de fortnite.gg (`window.MapCfg` o la URL de las teselas), actualizar `TILE_VERSION` en
+`app.js` y `dropmap.js`, y **regenerar la referencia de alineación**:
+
+```bash
+python tools/build-map-reference.py 44-2     # la versión nueva
+```
+
+Si no se regenera, la alineación automática de capturas va a fallar (sigue funcionando el
+ajuste manual).
 
 ## Actualizar Leaflet
 
@@ -140,4 +170,7 @@ node tools/vendor-leaflet.cjs
   `Cross-Origin-Resource-Policy: same-origin`, así que enlazarlas desde otra página no funciona.
   Si preferís no redistribuirlas, hay que redibujarlas.
 - Tiles del mapa: © fortnite.gg / Epic Games. No se redistribuyen, se enlazan.
+- `assets/map-ref.js` es una versión reducida en gris de ese mismo mapa (512×512, ~75 KB),
+  generada por `tools/build-map-reference.py`. Se usa sólo para ubicar automáticamente la
+  captura sobre el mapa; no reemplaza a los tiles ni se redistribuye el mapa completo.
 - Fortnite es una marca de Epic Games. Este proyecto no está afiliado a Epic Games.
