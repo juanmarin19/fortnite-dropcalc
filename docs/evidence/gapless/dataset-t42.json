@@ -1,0 +1,84 @@
+{
+ "fuente": "Supabase rpc/get_pro_drops (p_season=42, p_regions={EU,NAC,NAW}) leido el 2026-12-10",
+ "filas": 3581,
+ "partidas": 137,
+ "cuentas": 543,
+ "pois": 34,
+ "eventos": [
+  "FNCS Solos Heats",
+  "FNCS Solos LCQ",
+  "Champion Teal Knight FNCS Cup",
+  "FNCS Solos LCQ Final"
+ ],
+ "regiones": [
+  "EU",
+  "NAC",
+  "NAW"
+ ],
+ "top_pois": [
+  [
+   "OVERRIDE CONSOLE",
+   441
+  ],
+  [
+   "NIGHTMARE NEIGHBORHOOD",
+   250
+  ],
+  [
+   "GREEN HILL ZONE",
+   213
+  ],
+  [
+   "(sin POI)",
+   169
+  ],
+  [
+   "LIFTY LODGE",
+   168
+  ],
+  [
+   "SHAKEN SANCTUARY",
+   161
+  ],
+  [
+   "GOLDEN GROVE",
+   160
+  ],
+  [
+   "SUNKEN SHORES",
+   148
+  ]
+ ],
+ "distancia_salto_destino_m": {
+  "p10": 203.7,
+  "p50": 451.9,
+  "p90": 1026.7,
+  "max": 1661.8
+ },
+ "spots_unicos_5m": 1940,
+ "copy_del_sitio": {
+  "crossbones": "25 279 saltos de pros en 1 649 partidas de copa",
+  "mapa_actual": "9 414 saltos reales de torneo",
+  "reload": "661 saltos reales de 30 partidas de la Slender Man Cup",
+  "descenso_final": "18 448 aterrizajes medidos: cerrar el planeador bajo ~105 m no agrega dano por caida"
+ },
+ "esquema_fila": [
+  "session_id",
+  "account_id",
+  "display_name",
+  "power_rank",
+  "poi",
+  "placement",
+  "jump_x",
+  "jump_y",
+  "landing_x",
+  "landing_y",
+  "event_name",
+  "region",
+  "bus_start_x",
+  "bus_start_y",
+  "bus_end_x",
+  "bus_end_y"
+ ],
+ "esquema_track": "[t (s), x (cm), y (cm), z (m), glider (0|1)]"
+}

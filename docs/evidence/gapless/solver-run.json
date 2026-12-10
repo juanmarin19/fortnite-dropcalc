@@ -1,0 +1,59 @@
+{
+ "corrida": "solver propio del sitio importado y ejecutado desde la consola",
+ "entrada": {
+  "busStart": [
+   0.2,
+   0.75
+  ],
+  "busEnd": [
+   0.8,
+   0.25
+  ],
+  "target": [
+   0.55,
+   0.55
+  ],
+  "metres": 2999.26
+ },
+ "salida": {
+  "jump": [
+   0.4567,
+   0.5361
+  ],
+  "flightM": 283,
+  "timeS": 18.96,
+  "leadM": -188.4,
+  "offsetM": 211.2,
+  "reachable": true
+ },
+ "fases": [
+  {
+   "kind": "fall",
+   "fromM": 0,
+   "toM": 214,
+   "fromS": 0,
+   "toS": 14.3
+  },
+  {
+   "kind": "glide",
+   "fromM": 214,
+   "toM": 232,
+   "fromS": 14.3,
+   "toS": 15.5
+  },
+  {
+   "kind": "fall",
+   "fromM": 232,
+   "toM": 262,
+   "fromS": 15.5,
+   "toS": 17.6
+  },
+  {
+   "kind": "drop",
+   "fromM": 262,
+   "toM": 283,
+   "fromS": 17.6,
+   "toS": 19.0
+  }
+ ]
+}

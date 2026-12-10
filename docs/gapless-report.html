@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Gapless Fortnite Drop Map · ingeniería inversa</title>
+<style>
+ *{box-sizing:border-box}
+ body{margin:0;padding:34px 40px 60px;background:#0b1116;color:#dbe6e1;
+   font:15px/1.55 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif}
+ h1{font-size:27px;margin:0 0 6px;letter-spacing:-.3px}
+ h2{font-size:17px;margin:34px 0 10px;color:#9fe8c8;font-weight:650}
+ h3{font-size:13px;margin:18px 0 6px;color:#7fb0ff;text-transform:uppercase;letter-spacing:.08em}
+ p{margin:8px 0;max-width:90ch}
+ .dim{color:#7d8f88}
+ code{background:#141d24;padding:1px 5px;border-radius:4px;font-size:12.5px;color:#a8e6cf}
+ .sub{color:#7d8f88;font-size:13.5px;margin-bottom:22px}
+ .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0}
+ .kpi{background:#111a21;border:1px solid #1e2b34;border-radius:10px;padding:11px 13px;min-width:0}
+ .kpi span{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#7d8f88}
+ .kpi b{display:block;font-size:18px;line-height:1.25;color:#eaf6f0;font-weight:600}
+ .kpi small{display:block;margin-top:3px;color:#7d8f88;font-size:11px;line-height:1.35}
+ table{border-collapse:collapse;width:100%;margin:10px 0 6px;font-size:13px}
+ th,td{text-align:left;padding:6px 9px;border-bottom:1px solid #1b262e}
+ th{color:#8aa19a;font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+ td b{color:#9fe8c8}
+ .two{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+ .card{background:#111a21;border:1px solid #1e2b34;border-radius:12px;padding:14px 18px}
+ .note{background:#141d24;border-left:3px solid #f0b429;padding:9px 13px;border-radius:0 8px 8px 0;font-size:13.5px;color:#cbd8d2}
+ .flow{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+ .flow div{flex:1 1 150px;background:#111a21;border:1px solid #1e2b34;border-radius:10px;padding:10px 12px;font-size:12.5px}
+ .flow div b{display:block;font-size:12px;color:#9fe8c8;margin-bottom:3px}
+ ul{margin:8px 0 8px 20px;padding:0} li{margin:4px 0;max-width:88ch}
+ svg.chart{width:100%;height:auto;display:block}
+ .bar-row{display:grid;grid-template-columns:118px 1fr;gap:10px;align-items:center;margin:5px 0;font-size:12px}
+ .bar-l{color:#93a4bb;font-variant-numeric:tabular-nums;text-align:right}
+ .bar{position:relative;height:18px;background:#0e161d;border-radius:4px;overflow:hidden}
+ .bar rect{height:18px}
+ .poi{display:grid;grid-template-columns:160px 1fr 42px;gap:9px;align-items:center;font-size:12.5px;margin:4px 0}
+ .poi span{color:#93a4bb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .poi-bar{height:10px;background:#0e161d;border-radius:3px;overflow:hidden}
+ .poi-bar i{display:block;height:10px;background:linear-gradient(90deg,#1f5f7a,#7dd3fc)}
+ .poi b{color:#e2e8f0;text-align:right;font-variant-numeric:tabular-nums}
+ .run{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+ .run div{background:#0f1a21;border:1px solid #1b262e;border-radius:8px;padding:8px 10px}
+ .run small{display:block;color:#7d8f88;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
+ .run b{display:block;color:#eaf6f0;font-size:15px}
+ pre{background:#0e161d;border:1px solid #1e2b34;border-radius:10px;padding:12px 14px;overflow:auto;
+   font:12.5px/1.5 ui-monospace,Consolas,monospace;color:#c9d8d2}
+ footer{margin-top:36px;color:#5f726b;font-size:12px;border-top:1px solid #1b262e;padding-top:12px}
+</style></head><body>
+
+<h1>Gapless «Fortnite Drop Map» · cómo calcula los mejores drops</h1>
+<p class="sub">Mapa <b>Vega 44.00</b> (2026-12-05) · módulos y backend reales ·
+análisis del 10/12/2026</p>
+
+<div class="grid">
+  <div class="kpi"><span>Motor</span><b>en el navegador</b><small>sin API de cálculo</small></div>
+  <div class="kpi"><span>Modelo</span><b>empírico</b><small>5 tablas medidas de pros</small></div>
+  <div class="kpi"><span>Saltos en el backend</span><b>3,581</b><small>T42 · 137 partidas · 543 cuentas</small></div>
+  <div class="kpi"><span>Alcance máximo</span><b>1,700 m</b><small>observado: 1661.8 m</small></div>
+  <div class="kpi"><span>Planeador</span><b>~105 m</b><small>abren; cierran bajo ~105 m</small></div>
+</div>
+
+<h2>1 · Arquitectura</h2>
+<div class="flow">
+  <div><b>Tiles</b>WebP <code>fn-tiles-reload/vega/{z}/{x}/{y}.webp?v=8</code> · maxZ 6 · 256 px</div>
+  <div><b>Módulos Astro</b><code>fortnite-map</code> (UI) · <code>pro-drops</code> (física + datos) · <code>maps/vega</code> (config)</div>
+  <div><b>Backend</b>Supabase: <code>get_pro_drops</code> y <code>get_pro_track</code> · flag activo · CORS solo gapless.gg</div>
+  <div><b>Cálculo</b>todo en el cliente: proyección + barrido de 601 posiciones sobre el bus</div>
+</div>
+<p class="note">Proyección <b>medida</b>: mundo de <b>299 926 cm = 2 999,26 m</b> con offset (8 500, 508) —
+la misma extensión que el <code>alignment.json</code> de LandingTutorial. Coordenadas de los pros en cm.</p>
+
+<h2>2 · El modelo: distancia → tiempo</h2>
+<div class="card">
+  <h3>curva del preset BR live (18 puntos, interpolación lineal)</h3>
+  <svg class="chart" viewBox="0 0 760 260">
+    <line x1="46" y1="226.0" x2="746" y2="226.0" stroke="#1b262e"/><text x="38" y="230.0" text-anchor="end" fill="#7d8f88" font-size="10">0s</text><line x1="46" y1="180.3" x2="746" y2="180.3" stroke="#1b262e"/><text x="38" y="184.3" text-anchor="end" fill="#7d8f88" font-size="10">20s</text><line x1="46" y1="134.7" x2="746" y2="134.7" stroke="#1b262e"/><text x="38" y="138.7" text-anchor="end" fill="#7d8f88" font-size="10">40s</text><line x1="46" y1="89.0" x2="746" y2="89.0" stroke="#1b262e"/><text x="38" y="93.0" text-anchor="end" fill="#7d8f88" font-size="10">60s</text><line x1="46" y1="43.4" x2="746" y2="43.4" stroke="#1b262e"/><text x="38" y="47.4" text-anchor="end" fill="#7d8f88" font-size="10">80s</text><line x1="46.0" y1="16" x2="46.0" y2="226" stroke="#141d24"/><text x="46.0" y="242" text-anchor="middle" fill="#7d8f88" font-size="10">0</text><line x1="148.9" y1="16" x2="148.9" y2="226" stroke="#141d24"/><text x="148.9" y="242" text-anchor="middle" fill="#7d8f88" font-size="10">250</text><line x1="251.9" y1="16" x2="251.9" y2="226" stroke="#141d24"/><text x="251.9" y="242" text-anchor="middle" fill="#7d8f88" font-size="10">500</text><line x1="354.8" y1="16" x2="354.8" y2="226" stroke="#141d24"/><text x="354.8" y="242" text-anchor="middle" fill="#7d8f88" font-size="10">750</text><line x1="457.8" y1="16" x2="457.8" y2="226" stroke="#141d24"/><text x="457.8" y="242" text-anchor="middle" fill="#7d8f88" font-size="10">1000</text><line x1="560.7" y1="16" x2="560.7" y2="226" stroke="#141d24"/><text x="560.7" y="242" text-anchor="middle" fill="#7d8f88" font-size="10">1250</text><line x1="663.6" y1="16" x2="663.6" y2="226" stroke="#141d24"/><text x="663.6" y="242" text-anchor="middle" fill="#7d8f88" font-size="10">1500</text><line x1="746.0" y1="16" x2="746.0" y2="226" stroke="#141d24"/><text x="746.0" y="242" text-anchor="middle" fill="#7d8f88" font-size="10">1700</text>
+    <polyline points="46.0,188.3 66.6,187.9 107.8,186.1 148.9,184.2 190.1,179.7 231.3,171.4 272.5,159.6 313.6,146.8 354.8,134.5 396.0,121.2 437.2,108.4 478.4,96.3 519.5,83.1 560.7,71.2 601.9,58.7 643.1,45.0 684.2,32.2 725.4,21.2" fill="#5aa9ff14" stroke="#5aa9ff" stroke-width="2"/>
+    <circle cx="46.0" cy="188.3" r="3.2" fill="#7dd3fc"><title>0 m → 16.5 s</title></circle><circle cx="66.6" cy="187.9" r="3.2" fill="#7dd3fc"><title>50 m → 16.7 s</title></circle><circle cx="107.8" cy="186.1" r="3.2" fill="#7dd3fc"><title>150 m → 17.5 s</title></circle><circle cx="148.9" cy="184.2" r="3.2" fill="#7dd3fc"><title>250 m → 18.3 s</title></circle><circle cx="190.1" cy="179.7" r="3.2" fill="#7dd3fc"><title>350 m → 20.3 s</title></circle><circle cx="231.3" cy="171.4" r="3.2" fill="#7dd3fc"><title>450 m → 23.9 s</title></circle><circle cx="272.5" cy="159.6" r="3.2" fill="#7dd3fc"><title>550 m → 29.1 s</title></circle><circle cx="313.6" cy="146.8" r="3.2" fill="#7dd3fc"><title>650 m → 34.7 s</title></circle><circle cx="354.8" cy="134.5" r="3.2" fill="#7dd3fc"><title>750 m → 40.1 s</title></circle><circle cx="396.0" cy="121.2" r="3.2" fill="#7dd3fc"><title>850 m → 45.9 s</title></circle><circle cx="437.2" cy="108.4" r="3.2" fill="#7dd3fc"><title>950 m → 51.5 s</title></circle><circle cx="478.4" cy="96.3" r="3.2" fill="#7dd3fc"><title>1050 m → 56.8 s</title></circle><circle cx="519.5" cy="83.1" r="3.2" fill="#7dd3fc"><title>1150 m → 62.6 s</title></circle><circle cx="560.7" cy="71.2" r="3.2" fill="#7dd3fc"><title>1250 m → 67.8 s</title></circle><circle cx="601.9" cy="58.7" r="3.2" fill="#7dd3fc"><title>1350 m → 73.3 s</title></circle><circle cx="643.1" cy="45.0" r="3.2" fill="#7dd3fc"><title>1450 m → 79.3 s</title></circle><circle cx="684.2" cy="32.2" r="3.2" fill="#7dd3fc"><title>1550 m → 84.9 s</title></circle><circle cx="725.4" cy="21.2" r="3.2" fill="#7dd3fc"><title>1650 m → 89.7 s</title></circle>
+    <text x="380.0" y="256" text-anchor="middle" fill="#7d8f88" font-size="10">metros de vuelo</text>
+  </svg>
+  <p class="dim" style="font-size:12px">Piso de 16,5 s (caída desde el bus) y 89,7 s a 1 650 m.
+  No depende del terreno ni del POI: la misma curva sirve para cualquier destino a esa distancia.</p>
+</div>
+
+<h2>3 · Reparto del vuelo en cuatro fases</h2>
+<div class="card">
+  <div class="bar-row"><span class="bar-l dim">leyenda</span>
+    <div class="bar"><rect x="0%" y="0" width="25%" height="18" fill="#ff4655"/><rect x="25%" y="0" width="25%" height="18" fill="#ffcc00"/>
+    <rect x="50%" y="0" width="25%" height="18" fill="#ff4655" opacity="0.45"/><rect x="75%" y="0" width="25%" height="18" fill="#7dd3fc"/></div>
+  </div>
+  <p class="dim" style="font-size:12px;margin-top:2px">rojo = caída libre · amarillo = planeo · rojo tenue = segunda caída · celeste = descenso final</p>
+  <div class="bar-row"><span class="bar-l">100 m · 17.1 s</span><div class="bar"><rect x="0.00%" y="0" width="58.14%" height="18" fill="#ff4655" opacity="0.9"><title>fall: 10.0 s</title></rect><rect x="58.14%" y="0" width="17.44%" height="18" fill="#ffcc00" opacity="0.9"><title>glide: 3.0 s</title></rect><rect x="75.58%" y="0" width="15.70%" height="18" fill="#ff4655" opacity="0.45"><title>fall2: 2.7 s</title></rect><rect x="91.28%" y="0" width="8.72%" height="18" fill="#7dd3fc" opacity="0.9"><title>drop: 1.5 s</title></rect></div></div><div class="bar-row"><span class="bar-l">250 m · 18.3 s</span><div class="bar"><rect x="0.00%" y="0" width="73.77%" height="18" fill="#ff4655" opacity="0.9"><title>fall: 13.5 s</title></rect><rect x="73.77%" y="0" width="7.10%" height="18" fill="#ffcc00" opacity="0.9"><title>glide: 1.3 s</title></rect><rect x="80.87%" y="0" width="10.93%" height="18" fill="#ff4655" opacity="0.45"><title>fall2: 2.0 s</title></rect><rect x="91.80%" y="0" width="8.20%" height="18" fill="#7dd3fc" opacity="0.9"><title>drop: 1.5 s</title></rect></div></div><div class="bar-row"><span class="bar-l">452 m · 24.0 s</span><div class="bar"><rect x="0.00%" y="0" width="80.00%" height="18" fill="#ff4655" opacity="0.9"><title>fall: 19.2 s</title></rect><rect x="80.00%" y="0" width="5.00%" height="18" fill="#ffcc00" opacity="0.9"><title>glide: 1.2 s</title></rect><rect x="85.00%" y="0" width="10.83%" height="18" fill="#ff4655" opacity="0.45"><title>fall2: 2.6 s</title></rect><rect x="95.83%" y="0" width="4.17%" height="18" fill="#7dd3fc" opacity="0.9"><title>drop: 1.0 s</title></rect></div></div><div class="bar-row"><span class="bar-l">786 m · 42.2 s</span><div class="bar"><rect x="0.00%" y="0" width="29.38%" height="18" fill="#ff4655" opacity="0.9"><title>fall: 12.4 s</title></rect><rect x="29.38%" y="0" width="28.44%" height="18" fill="#ffcc00" opacity="0.9"><title>glide: 12.0 s</title></rect><rect x="57.82%" y="0" width="38.63%" height="18" fill="#ff4655" opacity="0.45"><title>fall2: 16.3 s</title></rect><rect x="96.45%" y="0" width="3.55%" height="18" fill="#7dd3fc" opacity="0.9"><title>drop: 1.5 s</title></rect></div></div><div class="bar-row"><span class="bar-l">1 027 m · 55.6 s</span><div class="bar"><rect x="0.00%" y="0" width="4.68%" height="18" fill="#ff4655" opacity="0.9"><title>fall: 2.6 s</title></rect><rect x="4.68%" y="0" width="47.66%" height="18" fill="#ffcc00" opacity="0.9"><title>glide: 26.5 s</title></rect><rect x="52.34%" y="0" width="44.60%" height="18" fill="#ff4655" opacity="0.45"><title>fall2: 24.8 s</title></rect><rect x="96.94%" y="0" width="3.06%" height="18" fill="#7dd3fc" opacity="0.9"><title>drop: 1.7 s</title></rect></div></div><div class="bar-row"><span class="bar-l">1 662 m · 89.7 s</span><div class="bar"><rect x="0.00%" y="0" width="81.05%" height="18" fill="#ffcc00" opacity="0.9"><title>glide: 72.7 s</title></rect><rect x="81.05%" y="0" width="17.95%" height="18" fill="#ff4655" opacity="0.45"><title>fall2: 16.1 s</title></rect><rect x="99.00%" y="0" width="1.00%" height="18" fill="#7dd3fc" opacity="0.9"><title>drop: 0.9 s</title></rect></div></div>
+</div>
+<table>
+  <tr><th>Distancia</th><th>Vuelo</th><th>Caída</th><th>Planeo</th><th>Caída 2</th><th>Desc. final</th><th>Abre a</th><th>Cierra a</th></tr>
+  <tr><td>100 m</td><td>17.1 s</td><td>10.0 s</td><td>3.0 s</td><td>2.7 s</td><td>1.5 s</td><td>58 m</td><td>76 m</td></tr><tr><td>250 m</td><td>18.3 s</td><td>13.5 s</td><td>1.3 s</td><td>2.0 s</td><td>1.5 s</td><td>185 m</td><td>202 m</td></tr><tr><td>452 m</td><td>24.0 s</td><td>19.2 s</td><td>1.2 s</td><td>2.6 s</td><td>1.0 s</td><td>361 m</td><td>384 m</td></tr><tr><td>786 m</td><td>42.2 s</td><td>12.4 s</td><td>12.0 s</td><td>16.3 s</td><td>1.5 s</td><td>231 m</td><td>454 m</td></tr><tr><td>1 027 m</td><td>55.6 s</td><td>2.6 s</td><td>26.5 s</td><td>24.8 s</td><td>1.7 s</td><td>48 m</td><td>537 m</td></tr><tr><td>1 662 m</td><td>89.7 s</td><td>0.0 s</td><td>72.7 s</td><td>16.1 s</td><td>0.9 s</td><td>0 m</td><td>1346 m</td></tr>
+</table>
+<p class="dim">Por encima de ~1 100 m el reparto se invierte: abren al salir del bus y planean casi todo el vuelo.
+Eso es lo que el sitio resume como «los pros siguen en caída libre hasta que abren el planeador (~105 m del suelo)».</p>
+
+<h2>4 · Cómo elige el salto</h2>
+<div class="two">
+  <div>
+<pre>proyecta el destino sobre la línea del bus
+  → punto más cercano, avance (along), corrimiento (off)
+
+para t en 0..1 (601 muestras):
+    salto   = línea(t)
+    vuelo   = |salto − destino| · metros_del_mapa
+    if vuelo &gt; maxReachM: descartar
+    total   = |lead| / busSpeed  +  curve(vuelo)
+elegir t con total mínimo</pre>
+    <p class="dim" style="font-size:12.5px">Si la física trae la tabla <code>proLead</code>, en vez del barrido
+    usa la mediana de los pros para ese corrimiento. La página pública no la trae: barre siempre.</p>
+  </div>
+  <div class="card">
+    <h3>corrida real del solver (ejecutado desde la consola)</h3>
+    <p style="font-size:13px;margin:4px 0">bus (0,20 · 0,75) → (0,80 · 0,25) · destino (0,55 · 0,55)</p>
+    <div class="run">
+      <div><small>salto</small><b>188 m antes</b><small>del punto más cercano</small></div>
+      <div><small>vuelo</small><b>283 m</b><small>offset 211.2 m</small></div>
+      <div><small>aire</small><b>18.96 s</b><small>mínimo sobre 601</small></div>
+      <div><small>alcanzable</small><b>sí</b><small>&lt; 1700 m</small></div>
+    </div>
+    <div class="run"><div><small>fall</small><b>214 m</b><small>0 → 14.3 s</small></div><div><small>glide</small><b>18 m</b><small>14.3 → 15.5 s</small></div><div><small>fall</small><b>30 m</b><small>15.5 → 17.6 s</small></div><div><small>drop</small><b>21 m</b><small>17.6 → 19.0 s</small></div></div>
+  </div>
+</div>
+
+<h2>5 · Las métricas del panel</h2>
+<table>
+  <tr><th>Campo</th><th>Qué es de verdad</th><th>Fórmula</th></tr>
+  <tr><td>Distancia al punto</td><td>metros de vuelo (o el corrimiento si no es alcanzable)</td><td><code>flightM</code></td></tr>
+  <tr><td>Salto del autobús</td><td>posición del salto en metros respecto del punto más cercano («188 m antes»)</td><td><code>leadM</code></td></tr>
+  <tr><td>Planeador abierto</td><td>a los N m de vuelo</td><td><code>phases.a × flightM</code></td></tr>
+  <tr><td>Planeador cerrado</td><td>a los N m de vuelo</td><td><code>phases.b × flightM</code></td></tr>
+  <tr><td>Descenso final</td><td>N m antes del punto · ~6 s</td><td><code>(1−phases.c) × flightM</code></td></tr>
+  <tr><td>Tiempo de aterrizaje</td><td>segundos <b>en el aire</b> (sin el bus)</td><td><code>curve(flightM)</code></td></tr>
+</table>
+<p class="note">El optimizador minimiza bus + aire, pero el panel muestra solo el aire: dos drops con el mismo
+«Tiempo de aterrizaje» pueden tener tiempos de bus muy distintos. Nuestro modelo (LandingTutorial) sí muestra el ETA total.</p>
+
+<h2>6 · De dónde salen los datos</h2>
+<div class="two">
+  <div>
+    <h3>dataset de pros (T42, EU/NAC/NAW)</h3>
+    <table>
+      <tr><th>Dato</th><th>Valor</th></tr>
+      <tr><td>saltos</td><td><b>3,581</b></td></tr>
+      <tr><td>partidas · cuentas</td><td>137 · 543</td></tr>
+      <tr><td>POIs distintos</td><td>34</td></tr>
+      <tr><td>spots (cubetas de 5 m)</td><td>1,940</td></tr>
+      <tr><td>distancia salto→destino</td><td>p10 203.7 m ·
+          p50 <b>451.9 m</b> · p90 1026.7 m</td></tr>
+      <tr><td>eventos</td><td>FNCS Heats · LCQ · LCQ Final · Teal Knight Cup</td></tr>
+    </table>
+  </div>
+  <div>
+    <h3>POIs más elegidos</h3>
+    <div class="poi"><span>OVERRIDE CONSOLE</span><div class="poi-bar"><i style="width:100%"></i></div><b>441</b></div><div class="poi"><span>NIGHTMARE NEIGHBORHOOD</span><div class="poi-bar"><i style="width:57%"></i></div><b>250</b></div><div class="poi"><span>GREEN HILL ZONE</span><div class="poi-bar"><i style="width:48%"></i></div><b>213</b></div><div class="poi"><span>(sin POI)</span><div class="poi-bar"><i style="width:38%"></i></div><b>169</b></div><div class="poi"><span>LIFTY LODGE</span><div class="poi-bar"><i style="width:38%"></i></div><b>168</b></div><div class="poi"><span>SHAKEN SANCTUARY</span><div class="poi-bar"><i style="width:37%"></i></div><b>161</b></div><div class="poi"><span>GOLDEN GROVE</span><div class="poi-bar"><i style="width:36%"></i></div><b>160</b></div><div class="poi"><span>SUNKEN SHORES</span><div class="poi-bar"><i style="width:34%"></i></div><b>148</b></div>
+    <p class="dim" style="font-size:12px">Conteo de pros que aterrizan en cada POI, tal como lo agrupa la capa de spots.</p>
+  </div>
+</div>
+
+<h2>7 · Gapless vs LandingTutorial</h2>
+<table>
+  <tr><th></th><th>Gapless</th><th>LandingTutorial (ya portado)</th></tr>
+  <tr><td>Motor</td><td>cliente puro</td><td>servidor con cola de trabajos</td></tr>
+  <tr><td>Física</td><td>tablas empíricas de pros</td><td>constantes del asset del juego</td></tr>
+  <tr><td>Terreno</td><td>no lo usa</td><td>colisión 2033² @ 1,28 m</td></tr>
+  <tr><td>Bus</td><td>75 m/s (54,6 Reload)</td><td>75 m/s</td></tr>
+  <tr><td>Despliegue</td><td>~105 m AGL (medido)</td><td>100 m AGL (asset)</td></tr>
+  <tr><td>Objetivo</td><td>min bus + aire</td><td>min bus + aire</td></tr>
+  <tr><td>Muestra</td><td>aire (sin bus)</td><td>ETA total + cobertura</td></tr>
+  <tr><td>Datos</td><td>25 279 saltos de pros</td><td>release del juego + solver propio</td></tr>
+</table>
+<p class="dim">A 283 m Gapless da 18,96 s y nuestro modelo 19,7 s; a 786 m, 42,2 s contra ~43,8 s.
+Dos caminos independientes que coinciden dentro del ~8 %.</p>
+
+<h2>8 · Qué portar</h2>
+<ul>
+  <li><b>Modo empírico</b>: la tabla distancia→tiempo como alternativa a la física del asset en <code>flight.js</code>.</li>
+  <li><b>Reparto de fases por distancia</b>: instantes de abrir/cerrar planeador sin simular.</li>
+  <li><b>Descenso final</b>: cerrar bajo ~105 m ahorra ~5 s en drops largos (ellos midieron 18 448 aterrizajes sin daño extra).</li>
+  <li><b><code>maxReachM</code></b> como tope de alcance: no ofrecer drops imposibles.</li>
+  <li><b>Nube de saltos reales</b> (si hay datos): conteo por spot + ranking de POIs.</li>
+</ul>
+<p class="dim">Detalle, tablas completas y límites: <code>docs/gapless-rea.md</code> ·
+evidencia: <code>docs/evidence/gapless/</code></p>
+
+<footer>Medido leyendo los módulos servidos y ejecutando su propio solver · backend Supabase consultado
+el 10/12/2026 · mapa Vega 44.00</footer>
+</body></html>
