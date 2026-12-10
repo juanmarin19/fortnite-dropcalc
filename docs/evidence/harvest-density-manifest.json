@@ -1,0 +1,1 @@
+{"origin_m":[-1300.48,-1300.48],"cell_size_m":25.0,"width":105,"height":105,"encoding":"uint32 little endian row-major Y increasing, X increasing","channels":["wood","stone","metal"],"unit":"observed resource actor candidates per 625 m2 cell","not_yield":true,"outside_grid":2721,"coverage_note":"Zero is no detected actor, not proof of absence; inspect scan coverage."}

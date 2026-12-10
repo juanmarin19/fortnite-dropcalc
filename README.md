@@ -92,9 +92,46 @@ de la izquierda muestra los tiempos desde el inicio de la línea del bus.
 planeo. Se puede elegir la cantidad de puntos (4 a 16) y la altura del terreno del destino
 (el anillo se achica si el destino está más alto).
 
-## El modelo
+También dibuja el **ranking por rumbo de bus**: para las 24 direcciones que cruzan la isla (×3
+corrimientos laterales) calcula el mejor punto de salto y su ETA, y al hacer clic te dibuja esa
+línea. Es el "dropmap" del sitio del que salen las constantes medidas, que allá está detrás de
+un login.
 
-Está todo en `app.js`, en una sola constante por concepto.
+## Los modelos
+
+Hay **dos modelos de vuelo** y se eligen desde el selector *Modelo* de la barra: `lt`
+(LandingTutorial, por defecto, en `flight.js`) y `titan` (la réplica histórica de este repo, en
+`app.js`). Los dos comparten el resto de la app: el mapa, la captura del bus y el resumen.
+
+### `lt` — LandingTutorial Copilot v2 (por defecto)
+
+Constantes **medidas** del asset del juego (release BR CL 61084164) por ingeniería inversa de su
+solver (`docs/landingtutorial-rea.md`):
+
+| Concepto | Valor | Origen |
+| --- | --- | --- |
+| Altitud del bus | 800 m | asset (`default_profile.busAltitudeM`) |
+| Velocidad del bus | 75 m/s | asset |
+| Picada | 60 m/s de descenso · 24 m/s de deriva | asset |
+| Planeo | 18 m/s de descenso · 20 m/s de deriva | asset |
+| Redespliegue (deriva) | 18 m/s | asset |
+| Despliegue | 100 m sobre el suelo | asset (`deployTraceM`) |
+| Reapertura mínima | 35 m AGL | asset (`deployLowLimitM`) |
+| Cooldown del corte | 2,0 s | asset (`GliderRelease_Data`) |
+| Fases | caída libre → apertura → planeo → corte → repliegue → reapertura → planeo final | medido |
+| Ruta elegida | ETA total = bus + aire | medido |
+| Envolvente usada | 0,79 | calibrada (`tools/verify-model.cjs`) |
+
+El vuelo no se reparte en porcentajes fijos: cada fase consume una franja de altitud y la deriva
+se reparte según la capacidad de cada una. Si el destino está lejos, el modelo **frena el
+descenso** hasta que la distancia entra en el sobre — igual que el original. Además del resumen
+de siempre, estas rutas agregan ETA total, bus, tiempo en el aire, % de salto en el bus,
+distancia y estrategia.
+
+Se verifica con `node tools/verify-model.cjs`: invariantes más comparación con los vuelos de
+referencia del original (delta de tiempo en el aire: +0,8 s / −1,7 s / −0,05 s).
+
+### `titan` — réplica de Titan Dropcalc
 
 | Concepto | Valor |
 | --- | --- |
@@ -121,6 +158,21 @@ Dos detalles que conviene tener claros:
   de prueba: dice 22,9 s para un punto que se alcanza a los 24,5 s). Acá se usa el instante
   real; si lo querés con la fórmula clásica, se cambia en `app.js`:
   `const BADGE_MODE = 'titan';`
+
+## Datos, procedencia y límites
+
+`docs/` guarda el análisis completo del sitio del que salen las constantes:
+
+- `docs/landingtutorial-rea.md` — arquitectura, contrato de su API, modelo de vuelo, inventario
+  de estadísticas y sus límites.
+- `docs/landingtutorial-report.html` — el mismo informe en visual.
+- `docs/landingtutorial-port.md` — qué se portó acá, qué no y por qué.
+- `docs/evidence/` — respuestas crudas, manifiestos del dataset y las sondas para re-medir.
+
+Lo que **no** se puede calcular acá y el modelo informa como tal: la cobertura de aterrizaje
+(36 rumbos × radio 8 m) y las celdas de autodespliegue prematuro necesitan la grilla de colisión
+del juego (2033² a 1,28 m), que este repo no distribuye. `FLIGHT.coverage(target, sampler)` deja
+el cálculo listo para enchufar esa grilla.
 
 ## Correrlo en local
 

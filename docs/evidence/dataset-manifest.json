@@ -1,0 +1,39 @@
+{
+  "schema": "landingtutorial-data-v2",
+  "mode": "br",
+  "status": "candidate_dataset_with_limitations",
+  "mapping": "++Fortnite+Release-44.00-CL-61084164_zs.usmap",
+  "mapping_sha256": "06c2cefe489b43c93781fc4ff4653b0963ecd21898325da18eec98e3e36f13ad",
+  "root": "FortniteGame/Plugins/GameFeatures/Vega_Map/Content/Maps/Vega_Terrain.Vega_Terrain",
+  "collision": "collision/manifest.json",
+  "coverage": "coverage.json",
+  "flight": "flight-44-00-61084164-r1.json",
+  "display": "display/manifest.json",
+  "objects": {
+    "file": "objects/manifest.json",
+    "type": "LM10-packed",
+    "shellVersion": 1,
+    "hybridVersion": 1,
+    "models": 4677,
+    "placements": 75209,
+    "tiles": 312
+  },
+  "render_architecture": "terrain-plus-independent-models-v1",
+  "limitations": [
+    "Approximate exterior collision shells with minimap-projected colors, not original visual meshes. Unsupported shapes and transforms may be absent.",
+    "Collision heights are sampled candidates; thin geometry may be missed, holes and runtime trace channels not verified. Do not treat as exact deployment heights.",
+    "Actor loot locations are static candidates, not live guaranteed spawns; floor loot/POI may be absent from extracted packages.",
+    "Resource density counts actors with explicit ResourceType, not material yield.",
+    "Camera alignment and absolute height conventions require in-game calibration.",
+    "Flight asset defaults and curves do not establish live mode overrides, cooldown events or exact landing physics."
+  ],
+  "warnings": [
+    "Extraction omissions or unmounted archives; inspect coverage.",
+    "Marker refresh: no displayed floor_loot; inspect local diagnostics."
+  ],
+  "gameplay": {
+    "harvest": {
+      "density": "gameplay/harvest-density/manifest.json"
+    }
+  }
+}

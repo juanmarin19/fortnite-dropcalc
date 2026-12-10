@@ -1,0 +1,336 @@
+{
+ "p_ignored_check": {
+  "base": {
+   "eta": 31.345,
+   "ff": 14.2,
+   "glide": 5.627,
+   "checked": 33413,
+   "ms": 932,
+   "sec": {
+    "Bus": 11.52,
+    "Freefall": 14.2,
+    "Glider opening": 0.77,
+    "Glide": 1.23,
+    "Redive": 2.1,
+    "Redeployment": 0.67,
+    "Final glide": 0.86
+   },
+   "cut_t": 2,
+   "physics": {
+    "directionalEnvelope": "provisional sampled bands",
+    "reopenMarginM": 3,
+    "cutCount": 1,
+    "deployDownSpeed": 52,
+    "maxLowGlideSpeed": 18
+   }
+  },
+  "glideV=1_glideH=5": {
+   "eta": 31.345,
+   "ff": 14.2,
+   "glide": 5.627,
+   "checked": 33413,
+   "ms": 1035,
+   "sec": {
+    "Bus": 11.52,
+    "Freefall": 14.2,
+    "Glider opening": 0.77,
+    "Glide": 1.23,
+    "Redive": 2.1,
+    "Redeployment": 0.67,
+    "Final glide": 0.86
+   },
+   "cut_t": 2,
+   "physics": {
+    "directionalEnvelope": "provisional sampled bands",
+    "reopenMarginM": 3,
+    "cutCount": 1,
+    "deployDownSpeed": 52,
+    "maxLowGlideSpeed": 18
+   }
+  },
+  "legacy_like": {
+   "eta": 31.345,
+   "ff": 14.2,
+   "glide": 5.627,
+   "checked": 33413,
+   "ms": 982,
+   "sec": {
+    "Bus": 11.52,
+    "Freefall": 14.2,
+    "Glider opening": 0.77,
+    "Glide": 1.23,
+    "Redive": 2.1,
+    "Redeployment": 0.67,
+    "Final glide": 0.86
+   },
+   "cut_t": 2,
+   "physics": {
+    "directionalEnvelope": "provisional sampled bands",
+    "reopenMarginM": 3,
+    "cutCount": 1,
+    "deployDownSpeed": 52,
+    "maxLowGlideSpeed": 18
+   }
+  },
+  "unknown_key": {
+   "eta": 31.345,
+   "ff": 14.2,
+   "glide": 5.627,
+   "checked": 33413,
+   "ms": 1069,
+   "sec": {
+    "Bus": 11.52,
+    "Freefall": 14.2,
+    "Glider opening": 0.77,
+    "Glide": 1.23,
+    "Redive": 2.1,
+    "Redeployment": 0.67,
+    "Final glide": 0.86
+   },
+   "cut_t": 2,
+   "physics": {
+    "directionalEnvelope": "provisional sampled bands",
+    "reopenMarginM": 3,
+    "cutCount": 1,
+    "deployDownSpeed": 52,
+    "maxLowGlideSpeed": 18
+   }
+  },
+  "target_shift": {
+   "eta": 31.561,
+   "ff": 13.478,
+   "glide": 5.485,
+   "checked": 33454,
+   "ms": 937,
+   "sec": {
+    "Bus": 12.6,
+    "Freefall": 13.48,
+    "Glider opening": 0.8,
+    "Glide": 1.2,
+    "Redive": 2,
+    "Redeployment": 0.67,
+    "Final glide": 0.82
+   },
+   "cut_t": 2,
+   "physics": {
+    "directionalEnvelope": "provisional sampled bands",
+    "reopenMarginM": 3,
+    "cutCount": 1,
+    "deployDownSpeed": 55.5,
+    "maxLowGlideSpeed": 18
+   }
+  }
+ },
+ "loot": {
+  "all_on_d50": {
+   "err": null,
+   "routes": [
+    {
+     "counts": {
+      "chest": 4,
+      "rare": 0,
+      "ammo": 4,
+      "floor": 0
+     },
+     "score": 11.65,
+     "distance": 209.9,
+     "direct": 161.5,
+     "budget": 211.5,
+     "eligible": 24,
+     "candidates": 18,
+     "visits": 8
+    },
+    {
+     "counts": {
+      "chest": 4,
+      "rare": 0,
+      "ammo": 4,
+      "floor": 0
+     },
+     "score": 16.15,
+     "distance": 216.7,
+     "direct": 174.9,
+     "budget": 224.9,
+     "eligible": 24,
+     "candidates": 16,
+     "visits": 8
+    }
+   ]
+  },
+  "chest_only_d50": {
+   "err": null,
+   "routes": [
+    {
+     "counts": {
+      "chest": 5,
+      "rare": 0,
+      "ammo": 0,
+      "floor": 0
+     },
+     "score": 9.3,
+     "distance": 210.3,
+     "direct": 161.5,
+     "budget": 211.5,
+     "eligible": 15,
+     "candidates": 15,
+     "visits": 5
+    },
+    {
+     "counts": {
+      "chest": 7,
+      "rare": 0,
+      "ammo": 0,
+      "floor": 0
+     },
+     "score": 10.5,
+     "distance": 181.6,
+     "direct": 174.9,
+     "budget": 224.9,
+     "eligible": 14,
+     "candidates": 8,
+     "visits": 7
+    }
+   ]
+  },
+  "ammo_only_d50": {
+   "err": null,
+   "routes": [
+    {
+     "counts": {
+      "chest": 0,
+      "rare": 0,
+      "ammo": 5,
+      "floor": 0
+     },
+     "score": 4.3,
+     "distance": 203.8,
+     "direct": 161.5,
+     "budget": 211.5,
+     "eligible": 9,
+     "candidates": 8,
+     "visits": 5
+    },
+    {
+     "counts": {
+      "chest": 0,
+      "rare": 0,
+      "ammo": 3,
+      "floor": 0
+     },
+     "score": 3,
+     "distance": 174.9,
+     "direct": 174.9,
+     "budget": 224.9,
+     "eligible": 10,
+     "candidates": 10,
+     "visits": 3
+    }
+   ]
+  },
+  "none_d50": {
+   "err": null,
+   "routes": [
+    {
+     "counts": {
+      "chest": 0,
+      "rare": 0,
+      "ammo": 0,
+      "floor": 0
+     },
+     "score": 0,
+     "distance": 161.5,
+     "direct": 161.5,
+     "budget": 211.5,
+     "eligible": 0,
+     "candidates": 0,
+     "visits": 0
+    },
+    {
+     "counts": {
+      "chest": 0,
+      "rare": 0,
+      "ammo": 0,
+      "floor": 0
+     },
+     "score": 0,
+     "distance": 174.9,
+     "direct": 174.9,
+     "budget": 224.9,
+     "eligible": 0,
+     "candidates": 0,
+     "visits": 0
+    }
+   ]
+  },
+  "all_on_d200": {
+   "err": null,
+   "routes": [
+    {
+     "counts": {
+      "chest": 7,
+      "rare": 0,
+      "ammo": 5,
+      "floor": 0
+     },
+     "score": 18.65,
+     "distance": 255.8,
+     "direct": 161.5,
+     "budget": 361.5,
+     "eligible": 59,
+     "candidates": 40,
+     "visits": 12
+    },
+    {
+     "counts": {
+      "chest": 4,
+      "rare": 0,
+      "ammo": 4,
+      "floor": 0
+     },
+     "score": 16.15,
+     "distance": 216.7,
+     "direct": 174.9,
+     "budget": 374.9,
+     "eligible": 46,
+     "candidates": 29,
+     "visits": 8
+    }
+   ]
+  },
+  "all_on_d500": {
+   "err": null,
+   "routes": [
+    {
+     "counts": {
+      "chest": 7,
+      "rare": 0,
+      "ammo": 5,
+      "floor": 0
+     },
+     "score": 18.65,
+     "distance": 255.8,
+     "direct": 161.5,
+     "budget": 661.5,
+     "eligible": 105,
+     "candidates": 73,
+     "visits": 12
+    },
+    {
+     "counts": {
+      "chest": 4,
+      "rare": 0,
+      "ammo": 4,
+      "floor": 0
+     },
+     "score": 16.15,
+     "distance": 216.7,
+     "direct": 174.9,
+     "budget": 674.9,
+     "eligible": 62,
+     "candidates": 39,
+     "visits": 8
+    }
+   ]
+  }
+ }
+}

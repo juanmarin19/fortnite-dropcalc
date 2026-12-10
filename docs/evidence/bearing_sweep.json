@@ -1,0 +1,1118 @@
+{
+ "target": {
+  "name": "Rifted Relics",
+  "x": 277.30598000000003,
+  "y": -117.59759,
+  "z": 16.16,
+  "heightSource": "asset",
+  "eventCandidate": false
+ },
+ "rows": [
+  {
+   "bearing": 0,
+   "start": {
+    "x": -1300.5,
+    "y": 0.0
+   },
+   "end": {
+    "x": 1300.5,
+    "y": 0.0
+   },
+   "ok": true,
+   "eta": 37.88,
+   "air": 19.24,
+   "bus": 18.64,
+   "jumpFraction": 0.5375,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27320,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 15,
+   "start": {
+    "x": -1300.5,
+    "y": -348.5
+   },
+   "end": {
+    "x": 1300.5,
+    "y": 348.5
+   },
+   "ok": true,
+   "eta": 38.53,
+   "air": 20.58,
+   "bus": 17.95,
+   "jumpFraction": 0.5,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 26359,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 30,
+   "start": {
+    "x": -1300.5,
+    "y": -750.8
+   },
+   "end": {
+    "x": 1300.5,
+    "y": 750.8
+   },
+   "ok": true,
+   "eta": 40.6,
+   "air": 20.58,
+   "bus": 20.02,
+   "jumpFraction": 0.5,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 25361,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 45,
+   "start": {
+    "x": -1300.5,
+    "y": -1300.5
+   },
+   "end": {
+    "x": 1300.5,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 44.82,
+   "air": 22.14,
+   "bus": 22.68,
+   "jumpFraction": 0.46249999999999997,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24623,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 60,
+   "start": {
+    "x": -750.8,
+    "y": -1300.5
+   },
+   "end": {
+    "x": 750.8,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 39.66,
+   "air": 22.14,
+   "bus": 17.52,
+   "jumpFraction": 0.4375,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24092,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 75,
+   "start": {
+    "x": -348.5,
+    "y": -1300.5
+   },
+   "end": {
+    "x": 348.5,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 36.55,
+   "air": 22.18,
+   "bus": 14.36,
+   "jumpFraction": 0.4,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24228,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 90,
+   "start": {
+    "x": -0.0,
+    "y": -1300.5
+   },
+   "end": {
+    "x": 0.0,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 34.67,
+   "air": 20.36,
+   "bus": 14.31,
+   "jumpFraction": 0.4125,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24668,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 105,
+   "start": {
+    "x": 348.5,
+    "y": -1300.5
+   },
+   "end": {
+    "x": -348.5,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 33.38,
+   "air": 20.37,
+   "bus": 13.02,
+   "jumpFraction": 0.3625,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 25534,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 120,
+   "start": {
+    "x": 750.8,
+    "y": -1300.5
+   },
+   "end": {
+    "x": -750.8,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 34.0,
+   "air": 20.48,
+   "bus": 13.51,
+   "jumpFraction": 0.33749999999999997,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 26498,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 135,
+   "start": {
+    "x": 1300.5,
+    "y": -1300.5
+   },
+   "end": {
+    "x": -1300.5,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 37.36,
+   "air": 18.36,
+   "bus": 19.0,
+   "jumpFraction": 0.3875,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27467,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 150,
+   "start": {
+    "x": 1300.5,
+    "y": -750.8
+   },
+   "end": {
+    "x": -1300.5,
+    "y": 750.8
+   },
+   "ok": true,
+   "eta": 31.99,
+   "air": 18.47,
+   "bus": 13.51,
+   "jumpFraction": 0.33749999999999997,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27992,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 165,
+   "start": {
+    "x": 1300.5,
+    "y": -348.5
+   },
+   "end": {
+    "x": -1300.5,
+    "y": 348.5
+   },
+   "ok": true,
+   "eta": 29.98,
+   "air": 17.86,
+   "bus": 12.12,
+   "jumpFraction": 0.33749999999999997,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27928,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 180,
+   "start": {
+    "x": 1300.5,
+    "y": -0.0
+   },
+   "end": {
+    "x": -1300.5,
+    "y": 0.0
+   },
+   "ok": true,
+   "eta": 30.47,
+   "air": 20.5,
+   "bus": 9.97,
+   "jumpFraction": 0.28750000000000003,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27320,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 195,
+   "start": {
+    "x": 1300.5,
+    "y": 348.5
+   },
+   "end": {
+    "x": -1300.5,
+    "y": -348.5
+   },
+   "ok": true,
+   "eta": 33.36,
+   "air": 20.35,
+   "bus": 13.02,
+   "jumpFraction": 0.3625,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 26359,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 210,
+   "start": {
+    "x": 1300.5,
+    "y": 750.8
+   },
+   "end": {
+    "x": -1300.5,
+    "y": -750.8
+   },
+   "ok": true,
+   "eta": 37.68,
+   "air": 22.16,
+   "bus": 15.52,
+   "jumpFraction": 0.38750000000000007,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 25361,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 225,
+   "start": {
+    "x": 1300.5,
+    "y": 1300.5
+   },
+   "end": {
+    "x": -1300.5,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 43.59,
+   "air": 22.14,
+   "bus": 21.46,
+   "jumpFraction": 0.43749999999999994,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24623,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 240,
+   "start": {
+    "x": 750.8,
+    "y": 1300.5
+   },
+   "end": {
+    "x": -750.8,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 39.66,
+   "air": 22.14,
+   "bus": 17.52,
+   "jumpFraction": 0.4375,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24092,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 255,
+   "start": {
+    "x": 348.5,
+    "y": 1300.5
+   },
+   "end": {
+    "x": -348.5,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 38.39,
+   "air": 22.23,
+   "bus": 16.16,
+   "jumpFraction": 0.45,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24228,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 270,
+   "start": {
+    "x": 0.0,
+    "y": 1300.5
+   },
+   "end": {
+    "x": -0.0,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 37.92,
+   "air": 20.58,
+   "bus": 17.34,
+   "jumpFraction": 0.5,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24668,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 285,
+   "start": {
+    "x": -348.5,
+    "y": 1300.5
+   },
+   "end": {
+    "x": 348.5,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 38.53,
+   "air": 20.58,
+   "bus": 17.95,
+   "jumpFraction": 0.5,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 25534,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 300,
+   "start": {
+    "x": -750.8,
+    "y": 1300.5
+   },
+   "end": {
+    "x": 750.8,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 40.38,
+   "air": 19.36,
+   "bus": 21.02,
+   "jumpFraction": 0.5250000000000001,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 26498,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 315,
+   "start": {
+    "x": -1300.5,
+    "y": 1300.5
+   },
+   "end": {
+    "x": 1300.5,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 44.83,
+   "air": 18.47,
+   "bus": 26.36,
+   "jumpFraction": 0.5375,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27467,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 330,
+   "start": {
+    "x": -1300.5,
+    "y": 750.8
+   },
+   "end": {
+    "x": 1300.5,
+    "y": -750.8
+   },
+   "ok": true,
+   "eta": 40.0,
+   "air": 18.47,
+   "bus": 21.52,
+   "jumpFraction": 0.5375,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27992,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 345,
+   "start": {
+    "x": -1300.5,
+    "y": 348.5
+   },
+   "end": {
+    "x": 1300.5,
+    "y": -348.5
+   },
+   "ok": true,
+   "eta": 38.09,
+   "air": 19.24,
+   "bus": 18.85,
+   "jumpFraction": 0.525,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27928,
+   "err": null,
+   "reason": null
+  }
+ ],
+ "ranked": [
+  {
+   "bearing": 165,
+   "start": {
+    "x": 1300.5,
+    "y": -348.5
+   },
+   "end": {
+    "x": -1300.5,
+    "y": 348.5
+   },
+   "ok": true,
+   "eta": 29.98,
+   "air": 17.86,
+   "bus": 12.12,
+   "jumpFraction": 0.33749999999999997,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27928,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 180,
+   "start": {
+    "x": 1300.5,
+    "y": -0.0
+   },
+   "end": {
+    "x": -1300.5,
+    "y": 0.0
+   },
+   "ok": true,
+   "eta": 30.47,
+   "air": 20.5,
+   "bus": 9.97,
+   "jumpFraction": 0.28750000000000003,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27320,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 150,
+   "start": {
+    "x": 1300.5,
+    "y": -750.8
+   },
+   "end": {
+    "x": -1300.5,
+    "y": 750.8
+   },
+   "ok": true,
+   "eta": 31.99,
+   "air": 18.47,
+   "bus": 13.51,
+   "jumpFraction": 0.33749999999999997,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27992,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 195,
+   "start": {
+    "x": 1300.5,
+    "y": 348.5
+   },
+   "end": {
+    "x": -1300.5,
+    "y": -348.5
+   },
+   "ok": true,
+   "eta": 33.36,
+   "air": 20.35,
+   "bus": 13.02,
+   "jumpFraction": 0.3625,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 26359,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 105,
+   "start": {
+    "x": 348.5,
+    "y": -1300.5
+   },
+   "end": {
+    "x": -348.5,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 33.38,
+   "air": 20.37,
+   "bus": 13.02,
+   "jumpFraction": 0.3625,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 25534,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 120,
+   "start": {
+    "x": 750.8,
+    "y": -1300.5
+   },
+   "end": {
+    "x": -750.8,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 34.0,
+   "air": 20.48,
+   "bus": 13.51,
+   "jumpFraction": 0.33749999999999997,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 26498,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 90,
+   "start": {
+    "x": -0.0,
+    "y": -1300.5
+   },
+   "end": {
+    "x": 0.0,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 34.67,
+   "air": 20.36,
+   "bus": 14.31,
+   "jumpFraction": 0.4125,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24668,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 75,
+   "start": {
+    "x": -348.5,
+    "y": -1300.5
+   },
+   "end": {
+    "x": 348.5,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 36.55,
+   "air": 22.18,
+   "bus": 14.36,
+   "jumpFraction": 0.4,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24228,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 135,
+   "start": {
+    "x": 1300.5,
+    "y": -1300.5
+   },
+   "end": {
+    "x": -1300.5,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 37.36,
+   "air": 18.36,
+   "bus": 19.0,
+   "jumpFraction": 0.3875,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27467,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 210,
+   "start": {
+    "x": 1300.5,
+    "y": 750.8
+   },
+   "end": {
+    "x": -1300.5,
+    "y": -750.8
+   },
+   "ok": true,
+   "eta": 37.68,
+   "air": 22.16,
+   "bus": 15.52,
+   "jumpFraction": 0.38750000000000007,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 25361,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 0,
+   "start": {
+    "x": -1300.5,
+    "y": 0.0
+   },
+   "end": {
+    "x": 1300.5,
+    "y": 0.0
+   },
+   "ok": true,
+   "eta": 37.88,
+   "air": 19.24,
+   "bus": 18.64,
+   "jumpFraction": 0.5375,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27320,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 270,
+   "start": {
+    "x": 0.0,
+    "y": 1300.5
+   },
+   "end": {
+    "x": -0.0,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 37.92,
+   "air": 20.58,
+   "bus": 17.34,
+   "jumpFraction": 0.5,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24668,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 345,
+   "start": {
+    "x": -1300.5,
+    "y": 348.5
+   },
+   "end": {
+    "x": 1300.5,
+    "y": -348.5
+   },
+   "ok": true,
+   "eta": 38.09,
+   "air": 19.24,
+   "bus": 18.85,
+   "jumpFraction": 0.525,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27928,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 255,
+   "start": {
+    "x": 348.5,
+    "y": 1300.5
+   },
+   "end": {
+    "x": -348.5,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 38.39,
+   "air": 22.23,
+   "bus": 16.16,
+   "jumpFraction": 0.45,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24228,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 15,
+   "start": {
+    "x": -1300.5,
+    "y": -348.5
+   },
+   "end": {
+    "x": 1300.5,
+    "y": 348.5
+   },
+   "ok": true,
+   "eta": 38.53,
+   "air": 20.58,
+   "bus": 17.95,
+   "jumpFraction": 0.5,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 26359,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 285,
+   "start": {
+    "x": -348.5,
+    "y": 1300.5
+   },
+   "end": {
+    "x": 348.5,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 38.53,
+   "air": 20.58,
+   "bus": 17.95,
+   "jumpFraction": 0.5,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 25534,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 60,
+   "start": {
+    "x": -750.8,
+    "y": -1300.5
+   },
+   "end": {
+    "x": 750.8,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 39.66,
+   "air": 22.14,
+   "bus": 17.52,
+   "jumpFraction": 0.4375,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24092,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 240,
+   "start": {
+    "x": 750.8,
+    "y": 1300.5
+   },
+   "end": {
+    "x": -750.8,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 39.66,
+   "air": 22.14,
+   "bus": 17.52,
+   "jumpFraction": 0.4375,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24092,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 330,
+   "start": {
+    "x": -1300.5,
+    "y": 750.8
+   },
+   "end": {
+    "x": 1300.5,
+    "y": -750.8
+   },
+   "ok": true,
+   "eta": 40.0,
+   "air": 18.47,
+   "bus": 21.52,
+   "jumpFraction": 0.5375,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27992,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 300,
+   "start": {
+    "x": -750.8,
+    "y": 1300.5
+   },
+   "end": {
+    "x": 750.8,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 40.38,
+   "air": 19.36,
+   "bus": 21.02,
+   "jumpFraction": 0.5250000000000001,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 26498,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 30,
+   "start": {
+    "x": -1300.5,
+    "y": -750.8
+   },
+   "end": {
+    "x": 1300.5,
+    "y": 750.8
+   },
+   "ok": true,
+   "eta": 40.6,
+   "air": 20.58,
+   "bus": 20.02,
+   "jumpFraction": 0.5,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 25361,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 225,
+   "start": {
+    "x": 1300.5,
+    "y": 1300.5
+   },
+   "end": {
+    "x": -1300.5,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 43.59,
+   "air": 22.14,
+   "bus": 21.46,
+   "jumpFraction": 0.43749999999999994,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24623,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 45,
+   "start": {
+    "x": -1300.5,
+    "y": -1300.5
+   },
+   "end": {
+    "x": 1300.5,
+    "y": 1300.5
+   },
+   "ok": true,
+   "eta": 44.82,
+   "air": 22.14,
+   "bus": 22.68,
+   "jumpFraction": 0.46249999999999997,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 24623,
+   "err": null,
+   "reason": null
+  },
+  {
+   "bearing": 315,
+   "start": {
+    "x": -1300.5,
+    "y": 1300.5
+   },
+   "end": {
+    "x": 1300.5,
+    "y": -1300.5
+   },
+   "ok": true,
+   "eta": 44.83,
+   "air": 18.47,
+   "bus": 26.36,
+   "jumpFraction": 0.5375,
+   "strategy": "immediate",
+   "method": "cut",
+   "cov": 0.4444444444444444,
+   "goal": true,
+   "checked": 27467,
+   "err": null,
+   "reason": null
+  }
+ ]
+}

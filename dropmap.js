@@ -4,51 +4,52 @@
    No usa la línea del bus: dada la física del salto, calcula el anillo de
    puntos desde donde se llega exacto al destino marcado.
 
-   Modelo (las mismas constantes que la calculadora del bus):
-     · Picada: horizontal 48 m/s, vertical 120 m/s.
-     · Planeo: horizontal 34 m/s, vertical 40 m/s.
-     · Despliegue forzoso a 100 m sobre el suelo; salto a 850 m (el bus).
-     · 1 uTitan = 104 unidades del juego = 1 m.
+   Física: la de flight.js, portada del asset del juego (release BR CL 61084164)
+   e ingeniería inversa de LandingTutorial Copilot v2 (docs/landingtutorial-rea.md):
+
+     · Bus a 800 m · picada 60 m/s de descenso y 24 de deriva
+     · Planeo 18 m/s de descenso y 20 de deriva · despliegue a 100 m AGL
+     · 1 m = 100 unidades del mapa (el mundo de teselas mide 2999,26 m)
+
+   Además del anillo dibuja el RANKING POR RUMBO DE BUS: para cada dirección de
+   bus que cruza la isla, el mejor punto de salto y su ETA. Es el "dropmap" del
+   original, que allá está detrás de un login.
    ============================================================================= */
 (function () {
   'use strict';
 
   /* ======================= 1. MODELO ====================================== */
 
-  const U = 104; // unidades del juego por metro
-  const V_FREE_H = 48; // horizontal en picada
-  const V_FREE_V = 120; // vertical en picada
-  const V_GLIDE_H = 34; // horizontal planeando
-  const V_GLIDE_V = 40; // vertical planeando
-  const DEPLOY_HEIGHT = 100; // despliegue forzoso sobre el suelo
-  const JUMP_ALTITUDE = 850; // altura del salto (bus) sobre el suelo
+  const CM_PER_M = FLIGHT.CM_PER_M;
+  const BUS_ALTITUDE = FLIGHT.CONST.busAltitudeM;
+  const DEPLOY_HEIGHT = FLIGHT.CONST.deployAglM;
 
-  /* Radio (m) del anillo de caída para un destino a h metros de altura:
-     picada desde 850 m hasta 100 m sobre el destino, y planeo hasta el suelo. */
+  /* Radio (m) del anillo de salto: punto desde el que se llega exacto usando
+     la envolvente completa (sin frenar), según las constantes medidas. */
   function ringRadius(h) {
-    return (
-      (V_FREE_H * (JUMP_ALTITUDE - h - DEPLOY_HEIGHT)) / V_FREE_V +
-      (V_GLIDE_H * DEPLOY_HEIGHT) / V_GLIDE_V
-    );
-  }
-
-  /* Tiempo (s) desde el salto hasta el destino. */
-  function arrivalTime(h) {
-    return (JUMP_ALTITUDE - h - DEPLOY_HEIGHT) / V_FREE_V + DEPLOY_HEIGHT / V_GLIDE_V;
+    return FLIGHT.jumpRingRadiusM(h);
   }
 
   /* Radio (m) del anillo de despliegue: donde soltar el planeador a 100 m
-     sobre el destino para planear hasta él. No depende de la altura del suelo,
-     porque el despliegue ya es a 100 m sobre el terreno local. */
+     sobre el destino para planear hasta él. */
   function deployRadius() {
-    return (V_GLIDE_H * DEPLOY_HEIGHT) / V_GLIDE_V;
+    return FLIGHT.deployRingRadiusM();
+  }
+
+  /* Tiempo (s) desde el salto hasta el destino, medido por el modelo. */
+  function arrivalTime(h) {
+    const r = ringRadius(h);
+    const target = { x: 0, y: 0 };
+    const jump = { x: r * CM_PER_M, y: 0 };
+    const p = FLIGHT.plan(jump, target, { targetGroundZM: h, busStart: { x: -9999 * CM_PER_M, y: 0 } });
+    return p.ok ? p.air : NaN;
   }
 
   /* Puntos (coordenadas del mapa) alrededor del destino, repartidos en círculo.
      'salto' = inicio de la picada completa · 'despliegue' = apertura del planeador.
      Azimut en grados desde el norte, en sentido horario. */
   function computePoints(target, count, height, mode) {
-    const r = (mode === 'deploy' ? deployRadius() : ringRadius(height)) * U;
+    const r = (mode === 'deploy' ? deployRadius() : ringRadius(height)) * CM_PER_M;
     const out = [];
     for (let k = 0; k < count; k++) {
       const az = (2 * Math.PI * k) / count;
@@ -58,7 +59,7 @@
         azimuthDeg: (360 * k) / count,
         x: target.x + Math.sin(az) * r,
         y: target.y + Math.cos(az) * r,
-        radiusMeters: r / U,
+        radiusMeters: r / CM_PER_M,
         time: arrivalTime(height),
       });
     }
@@ -167,7 +168,7 @@
 
         /* anillo */
         L.circle([t.y, t.x], {
-          radius: ring.r * U,
+          radius: ring.r * CM_PER_M,
           color: ring.color,
           weight: 1.5,
           opacity: 0.8,
@@ -214,6 +215,92 @@
   function setTarget(pt) {
     state.target = pt;
     render();
+    renderRanking();
+  }
+
+  /* =================== 4b. RANKING POR RUMBO DE BUS ======================= */
+
+  /* Para cada dirección de bus que cruza la isla, el mejor punto de salto y su
+     ETA (tiempo de bus + tiempo en el aire). Es el "dropmap" del original. */
+  const rankGroup = L.layerGroup().addTo(map);
+  let ranked = [];
+
+  function fmt1(v) {
+    return Number.isFinite(v) ? v.toFixed(1).replace('.', ',') : '—';
+  }
+
+  function drawBearingRow(row) {
+    rankGroup.clearLayers();
+    if (!row) return;
+    L.polyline(
+      [
+        [row.start.y, row.start.x],
+        [row.end.y, row.end.x],
+      ],
+      { color: '#7dd3fc', weight: 5, opacity: 0.35, interactive: false },
+    ).addTo(rankGroup);
+    L.polyline(
+      [
+        [row.start.y, row.start.x],
+        [row.end.y, row.end.x],
+      ],
+      { color: '#00d4ff', weight: 2, opacity: 0.9, dashArray: '18 14', interactive: false },
+    ).addTo(rankGroup);
+    L.marker([row.route.jumpPoint.y, row.route.jumpPoint.x], {
+      icon: dotIcon('J', false),
+      interactive: false,
+      zIndexOffset: 700,
+    })
+      .bindTooltip(
+        'Salto ' + Math.round(row.jumpFraction * 100) + ' % del bus · ' +
+          fmt1(row.eta) + ' s ETA · ' + fmt1(row.air) + ' s en el aire',
+        { direction: 'top' },
+      )
+      .addTo(rankGroup);
+  }
+
+  function renderRanking() {
+    const box = document.getElementById('ranking');
+    if (!box) return;
+    if (!state.target) {
+      ranked = [];
+      rankGroup.clearLayers();
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+
+    ranked = FLIGHT.sweepBearings(state.target, {
+      stepDeg: 15,
+      halfSizeM: 1300,
+      samples: 45,
+      offsets: [0, -0.4, 0.4],
+      targetGroundZM: state.height,
+    });
+
+    box.hidden = false;
+    box.innerHTML =
+      '<h4>Mejores rumbos de bus</h4>' +
+      ranked
+        .slice(0, 8)
+        .map(
+          (r, i) =>
+            '<div class="r-row' + (i === 0 ? ' best' : '') + '" data-bearing="' + r.bearingDeg + '" data-offset="' + r.offset + '">' +
+            '<span class="r-bearing">' + r.bearingDeg + '°</span>' +
+            '<span class="r-air">' + Math.round(r.distanceM) + ' m · aire ' + fmt1(r.air) + ' s</span>' +
+            '<b>' + fmt1(r.eta) + ' s</b>' +
+            '</div>',
+        )
+        .join('');
+
+    box.querySelectorAll('.r-row').forEach((el) => {
+      el.addEventListener('click', () => {
+        const row = ranked.find(
+          (r) => r.bearingDeg === Number(el.dataset.bearing) && Math.abs(r.offset - Number(el.dataset.offset)) < 1e-9,
+        );
+        drawBearingRow(row);
+      });
+    });
   }
 
   /* ======================= 4. ENTRADA ===================================== */
@@ -236,6 +323,7 @@
     state.height = parseInt(this.value, 10);
     document.getElementById('heightVal').textContent = state.height + ' m';
     render();
+    renderRanking();
   });
 
   document.getElementById('clearAll').addEventListener('click', function () {
@@ -245,6 +333,7 @@
       targetMarker = null;
     }
     render();
+    renderRanking();
   });
 
   render();

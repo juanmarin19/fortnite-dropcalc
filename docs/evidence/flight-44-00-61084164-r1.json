@@ -1,0 +1,57 @@
+{
+  "default_profile": {
+    "busAltitudeM": {
+      "value": 800.0
+    },
+    "busSpeedMps": {
+      "value": 75.0
+    },
+    "diveLateralMps": {
+      "value": 24.0
+    },
+    "diveDescentMps": {
+      "value": 60.0
+    },
+    "glideLateralMps": {
+      "value": 20.0
+    },
+    "glideDescentMps": {
+      "value": 5.0
+    },
+    "redeployLateralMps": {
+      "value": 18.0
+    },
+    "redeployDescentMps": {
+      "value": 5.0
+    },
+    "deployTraceM": {
+      "value": 100.0
+    },
+    "scanWorldZM": {
+      "value": 370.0
+    },
+    "deployLowLimitM": {
+      "value": 35.0
+    },
+    "forceDeployWorldZM": {
+      "value": 0.0
+    },
+    "openingVelocityBlend": {
+      "value": 0.3
+    },
+    "slowDownPerSecRaw": {
+      "value": 3000.0
+    }
+  },
+  "glider_cut": {
+    "initialCooldownSeconds": {
+      "value": 2.0,
+      "raw_at_zero": 2.0,
+      "row": "GliderRelease.Parachute.InitialCooldown",
+      "source": "FortniteGame/Plugins/GameFeatures/GliderRelease/Content/DataTables/GliderRelease_Data.uasset",
+      "status": "asset_value_not_runtime_validated"
+    }
+  },
+  "status": "asset_evidence_not_runtime_validated",
+  "solver_model_status": "provisional_runtime_transitions_unverified"
+}

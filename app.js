@@ -3,14 +3,23 @@
    -----------------------------------------------------------------------------
    Todo el cálculo corre en el navegador: no hay backend ni API.
 
-   Modelo (el mismo que usa Titan Dropcalc):
-     · 3 clics: destino, entrada del bus y salida del bus (el 3º calcula).
-       La línea del bus también se puede sacar de una captura (ver shot.js).
+   Dos modelos de vuelo, seleccionables desde la barra:
+
+   A) 'lt' — LandingTutorial Copilot v2 (POR DEFECTO, en flight.js)
+      Constantes medidas del asset del juego (release BR CL 61084164) por
+      ingeniería inversa de su solver (ver docs/landingtutorial-rea.md):
+        bus 800 m a 75 m/s · picada 60 m/s de descenso y 24 de deriva ·
+        planeo 18 / 20 · despliegue a 100 m AGL · reapertura ≥ 35 m AGL ·
+        cooldown de corte 2,0 s.
+      Fases: caída libre → apertura → [planeo → corte → repliegue → reapertura]
+      → planeo final. El vuelo se reparte por geometría (cada fase consume una
+      franja de altitud y aporta deriva según su capacidad) y, si el destino
+      está lejos, se frena el descenso hasta que la distancia entra en el sobre.
+      Las rutas se ordenan por ETA total = tiempo de bus + tiempo en el aire.
+
+   B) 'titan' — réplica de Titan Dropcalc (el modelo original de este repo)
      · 400 puntos candidatos sobre la línea del bus (t = l / 399) más la
-       proyección del destino.
-     · Cada candidato se evalúa como tiempo de bus + tiempo de vuelo y se elige
-       el mejor: el del bus más cercano a la proyección del destino (como el
-       original). Se dibuja UNA sola ruta, la mejor.
+       proyección del destino; se dibuja UNA sola ruta, la mejor.
      · Vuelo: si la distancia al destino es <= 100 uTitan, una sola caída libre;
        si no, se reparte 58% freefall / 28% glide / 8% cut-fall / 6% glide final.
      · Velocidades: bus 73.3 · caída libre 48 · planeo 34 (uTitan/s); verticales
@@ -34,6 +43,10 @@
        'minTime' = la de tiempo total de llegada mínimo.                        */
   const SELECT_MODE = 'titan';
   const FR = { ff: 0.58, glide1: 0.28, cut: 0.08, glide2: 0.06 };
+
+  /* Modelo activo: 'lt' (flight.js, constantes medidas del asset) o 'titan'
+     (la réplica original de este repo). */
+  const MODEL = 'lt';
 
   const ROUTE_COLOR = '#5b7fff'; // color de la única ruta dibujada
 
@@ -334,7 +347,12 @@
     if (!route) return;
 
     route.segments.forEach(function (seg) {
-      const isLastGlide = seg.type === 'glide' && seg.to === route.landingPoint;
+      /* el modelo 'lt' arma los puntos sobre la marcha: se compara por
+         coordenadas y no por referencia */
+      const isLastGlide =
+        seg.type === 'glide' &&
+        Math.abs(seg.to.x - route.landingPoint.x) < 0.5 &&
+        Math.abs(seg.to.y - route.landingPoint.y) < 0.5;
       let dash = '10,8';
       let weight = 3;
       let opacity = 0.9;
@@ -512,6 +530,8 @@
     mode: 2, // 2 = destino, 3 = puntos del bus, 4 = ruta calculada
     routes: [],
     locked: false, // true mientras se ajusta una captura (shot.js)
+    model: MODEL, // 'lt' (flight.js) | 'titan'
+    metrics: null, // métricas del último vuelo calculado
   };
 
   const $ = (id) => document.getElementById(id);
@@ -556,16 +576,61 @@
     $('sReopen').textContent = t.direct ? '—' : fmtSeconds(t.reopen);
     $('sLand').textContent = fmtSeconds(t.land);
     box.hidden = false;
+    renderModelRows();
+  }
+
+  /* Filas propias del modelo medido: ETA total, desglose y estrategia. El
+     modelo Titan no las tiene porque su cinemática es otra. */
+  function renderModelRows() {
+    const host = $('summaryModel');
+    if (!host) return;
+    const m = state.metrics;
+    if (!m || !m.reachable || m.modelo !== 'lt') {
+      host.innerHTML = '';
+      host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+    host.innerHTML =
+      '<div class="summary-row summary-row--total"><span>ETA total</span><b>' +
+      fmtSeconds(m.eta) +
+      '</b></div>' +
+      '<div class="summary-row"><span>Bus</span><b>' + fmtSeconds(m.bus) + '</b></div>' +
+      '<div class="summary-row"><span>En el aire</span><b>' + fmtSeconds(m.air) + '</b></div>' +
+      '<div class="summary-row"><span>Salto en el bus</span><b>' +
+      Math.round(m.jumpFraction * 100) + ' %</b></div>' +
+      '<div class="summary-row"><span>Distancia</span><b>' + Math.round(m.distanceM) + ' m</b></div>' +
+      '<div class="summary-row"><span>Estrategia</span><b>' +
+      (m.strategy === 'immediate' ? 'corte inmediato' : m.strategy === 'late' ? 'corte tardío' : 'sin cortar') +
+      '</b></div>';
   }
 
   function recompute() {
     if (!state.landing || !state.busStart || !state.busEnd) {
       state.routes = [];
+      state.metrics = null;
       clearRoutes();
       renderSummary();
       return;
     }
-    state.routes = computeRoutes(state.landing, state.busStart, state.busEnd);
+
+    if (state.model === 'lt' && window.FLIGHT) {
+      /* modelo medido: barrido de 400 saltos × 3 estrategias, ordenado por ETA */
+      const sol = window.FLIGHT.solve(state.busStart, state.busEnd, state.landing, {
+        samples: CANDIDATES,
+        maxRoutes: 1,
+      });
+      state.routes = sol.routes;
+      state.metrics = sol.best
+        ? Object.assign({}, sol.best, { evaluados: sol.evaluados, modelo: 'lt' })
+        : { modelo: 'lt', reachable: false, reason: 'sin ruta alcanzable' };
+    } else {
+      state.routes = computeRoutes(state.landing, state.busStart, state.busEnd);
+      state.metrics = state.routes.length
+        ? Object.assign({}, state.routes[0], { modelo: 'titan' })
+        : { modelo: 'titan', reachable: false, reason: 'sin ruta' };
+    }
+
     drawRoutes(state.routes);
     renderSummary();
   }
@@ -693,6 +758,16 @@
   });
   $('flipBus').addEventListener('click', flipBus);
 
+  /* Selector de modelo: recalcula con el elegido. */
+  const modelSelect = $('model');
+  if (modelSelect) {
+    modelSelect.value = state.model;
+    modelSelect.addEventListener('change', function () {
+      state.model = this.value;
+      recompute();
+    });
+  }
+
   setHint();
 
   /* API mínima para verificar desde la consola o con Playwright */
@@ -707,9 +782,25 @@
     capas: { fgg: capaFgg },
     world: { WORLD: WORLD, HALF: HALF, BOUNDS: BOUNDS, VIEW_BOUNDS: VIEW_BOUNDS },
     load: load,
+    model: function (m) {
+      if (m) {
+        state.model = m;
+        if (modelSelect) modelSelect.value = m;
+        recompute();
+      }
+      return state.model;
+    },
+    metrics: function () {
+      return state.metrics;
+    },
     applyBusLine: applyBusLine,
     flipBus: flipBus,
     resetAll: resetAll,
+    /* Caso de referencia del original (docs/evidence/solve_result.json):
+       eta 31,35 s · bus 11,52 · aire 19,83. */
+    loadReference: function () {
+      load({ x: 8573, y: 581 }, { x: -87403, y: -53405 }, { x: 104550, y: 45570 });
+    },
     /* Caso de prueba: destino al sur, bus de oeste a este */
     loadDemo: function () {
       load(

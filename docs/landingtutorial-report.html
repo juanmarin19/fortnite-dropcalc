@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>LandingTutorial Copilot v2 · ingeniería inversa</title>
+<style>
+ *{box-sizing:border-box}
+ body{margin:0;padding:34px 40px 60px;background:#0b1116;color:#dbe6e1;
+   font:15px/1.55 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif}
+ h1{font-size:27px;margin:0 0 6px;letter-spacing:-.3px}
+ h2{font-size:17px;margin:34px 0 10px;color:#9fe8c8;font-weight:650}
+ h3{font-size:13px;margin:20px 0 6px;color:#7fb0ff;text-transform:uppercase;letter-spacing:.08em}
+ p{margin:8px 0;max-width:88ch} .dim{color:#7d8f88} code{background:#141d24;padding:1px 5px;border-radius:4px;font-size:12.5px;color:#a8e6cf}
+ .sub{color:#7d8f88;font-size:13.5px;margin-bottom:22px}
+ .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:10px;margin:14px 0}
+ .kpi{background:#111a21;border:1px solid #1e2b34;border-radius:10px;padding:11px 13px;min-width:0}
+ .kpi span{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#7d8f88}
+ .kpi b{display:block;font-size:18px;line-height:1.25;color:#eaf6f0;font-weight:600;word-break:break-word}
+ .kpi small{display:block;margin-top:3px;color:#7d8f88;font-size:11px;line-height:1.35}
+ table{border-collapse:collapse;width:100%;margin:10px 0 6px;font-size:13px}
+ th,td{text-align:left;padding:6px 9px;border-bottom:1px solid #1b262e}
+ th{color:#8aa19a;font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+ tr.best td{background:#0f2a20} td b{color:#9fe8c8}
+ .two{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+ .card{background:#111a21;border:1px solid #1e2b34;border-radius:12px;padding:16px 18px}
+ .note{background:#141d24;border-left:3px solid #f0b429;padding:9px 13px;border-radius:0 8px 8px 0;font-size:13.5px;color:#cbd8d2}
+ .flow{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;margin:12px 0}
+ .flow div{flex:1 1 150px;background:#111a21;border:1px solid #1e2b34;border-radius:10px;padding:10px 12px;font-size:12.5px}
+ .flow div b{display:block;font-size:12px;color:#9fe8c8;margin-bottom:3px}
+ ul{margin:8px 0 8px 20px;padding:0} li{margin:4px 0;max-width:86ch}
+ .timeline{position:relative;width:100%;height:26px;border-radius:6px;overflow:hidden;background:#101a21}
+ svg.polar{width:100%;max-width:400px;height:auto;display:block}
+ footer{margin-top:36px;color:#5f726b;font-size:12px;border-top:1px solid #1b262e;padding-top:12px}
+</style></head><body>
+
+<h1>LandingTutorial «Copilot v2» · cómo calcula los mejores landings</h1>
+<p class="sub">Ingeniería inversa sobre la release <b>BR CL 61084164</b>
+(<span class="dim">20261207T045705Z-2ec9662ec4d6</span>) · datos medidos contra la API real,
+no leídos de un tutorial</p>
+
+<div class="grid">
+  <div class="kpi"><span>Motor</span><b>servidor</b><small>calculation-api.php · cola de trabajos</small></div>
+  <div class="kpi"><span>Escala del mundo</span><b>1.4645 m/px</b><small>rect 2999.26 m · colisión 2600.96 m</small></div>
+  <div class="kpi"><span>Grilla de colisión</span><b>2033² @ 1.28 m</b><small>4 capas · 4 133 089 muestras</small></div>
+  <div class="kpi"><span>Candidatos por consulta</span><b>33,413</b><small>~0.88 s de CPU</small></div>
+  <div class="kpi"><span>Criterio de «mejor»</span><b>min ETA</b><small>bus + aire, con cobertura</small></div>
+</div>
+
+<h2>1 · Arquitectura</h2>
+<div class="flow">
+  <div><b>Dataset estático</b>manifest · alignment · collision(4 capas) · navigation 129² · loot 2430 · POI 14 · densidad de recursos · assets de vuelo · tiles WebP</div>
+  <div><b>API de trabajos</b>POST <code>start</code> → id; <code>status</code> por polling (180 ms, deadline 180 s); <code>cancel</code>. CSRF de <code>account-api.php?action=me</code></div>
+  <div><b>Solver (server)</b>barrido de puntos de salto × estrategias, física por fases, chequeos de holgura y peligros, ranking por ETA</div>
+  <div><b>Cliente</b>Leaflet 2D + WebGL2 3D, tabla de markers, gráfico altura/tiempo, sin física propia</div>
+</div>
+<p class="note">El navegador <b>no</b> calcula vuelos: el script embebido (362 KB) solo arma el request,
+hace polling y dibuja. <code>type: dropmap</code> y <code>match</code> responden
+<code>401 «Sign in with Discord»</code>; <code>solve</code> y <code>loot</code> funcionan sin cuenta.</p>
+
+<h2>2 · Modelo de vuelo</h2>
+<div class="two">
+ <div>
+  <h3>Constantes del asset (medido)</h3>
+  <table>
+   <tr><th>Parámetro</th><th>Valor</th><th>Rol</th></tr>
+   <tr><td>busAltitudeM</td><td>800</td><td>altura del bus</td></tr>
+   <tr><td>busSpeedMps</td><td>75</td><td>velocidad del bus</td></tr>
+   <tr><td>diveLateral / diveDescent</td><td>24 / 60</td><td>caída libre</td></tr>
+   <tr><td>glideLateral / glideDescent</td><td>20 / 5</td><td>planeo</td></tr>
+   <tr><td>redeployLateral</td><td>18</td><td>re-despliegue</td></tr>
+   <tr><td>deployTraceM</td><td>100</td><td>AGL de autodespliegue</td></tr>
+   <tr><td>deployLowLimitM</td><td>35</td><td>AGL mínimo de reapertura</td></tr>
+   <tr><td>scanWorldZM</td><td>370</td><td>cota de escaneo</td></tr>
+   <tr><td>cut cooldown</td><td>2.0 s</td><td><code>GliderRelease_Data</code></td></tr>
+  </table>
+  <p class="note">Cambiar cualquiera de estos valores <b>desde el formulario</b> no cambia el
+  resultado: el servidor valida el payload y usa los del asset. Los sliders son cosméticos.</p>
+ </div>
+ <div>
+  <h3>Línea de tiempo del vuelo base</h3>
+  <div class="timeline"><rect x="0.00%" y="0" width="36.75%" height="26" fill="#2b3a4a"><title>Bus: 11.52 s</title></rect><text x="18.37%" y="17" text-anchor="middle" font-size="10" fill="#06121a">11.5s</text><rect x="36.75%" y="0" width="45.30%" height="26" fill="#3f6ea8"><title>Freefall: 14.20 s</title></rect><text x="59.40%" y="17" text-anchor="middle" font-size="10" fill="#06121a">14.2s</text><rect x="82.05%" y="0" width="2.45%" height="26" fill="#f0b429"><title>Glider opening: 0.77 s</title></rect><rect x="84.49%" y="0" width="3.93%" height="26" fill="#39d98a"><title>Glide: 1.23 s</title></rect><rect x="88.43%" y="0" width="6.70%" height="26" fill="#f2789f"><title>Redive: 2.10 s</title></rect><rect x="95.13%" y="0" width="2.13%" height="26" fill="#f0b429"><title>Redeployment: 0.67 s</title></rect><rect x="97.25%" y="0" width="2.75%" height="26" fill="#39d98a"><title>Final glide: 0.86 s</title></rect></div>
+  <p class="dim" style="font-size:12px">Bus 11.5 s · caída libre 14.2 s (798.5→106.6 m) ·
+  apertura 0.8 s · planeo 1.2 s · corte 2.0 s después del despliegue · redive 2.1 s ·
+  reapertura 0.7 s · planeo final 0.9 s — <b>31.3 s</b> totales.</p>
+  <table>
+   <tr><th>Salida</th><th>Valor</th></tr>
+   <tr><td>jumpFraction</td><td>0.39999999999999997</td></tr>
+   <tr><td>distancia / planeada</td><td>259.1 m / 92.8 m</td></tr>
+   <tr><td>despliegue</td><td>z 106.6 m · AGL 100 m · cut/immediate</td></tr>
+   <tr><td>cobertura del destino</td><td>16/36
+       = 0.44 · goal True</td></tr>
+   <tr><td>peligros de autodespliegue</td><td>95 celdas ·
+       radio 8 m · paso 1.28 m</td></tr>
+  </table>
+ </div>
+</div>
+
+<h2>3 · Cómo elige «el mejor landing»</h2>
+<p>Objetivo: <b>minimizar el ETA total</b> = tiempo de bus hasta el punto de salto + tiempo en el aire,
+con la estrategia permitida de menor costo (<code>no cancel</code> / <code>immediate</code> /
+<code>late</code>), sujeto a que el destino tenga aproximaciones despejadas y el corredor no
+dispare autodespliegues. Mueve <code>jumpFraction</code> sobre la línea de bus y los offsets
+laterales con paso fijo de 12 m.</p>
+
+<div class="two">
+ <div class="card">
+  <h3>Reconstrucción del «dropmap» · 24 rumbos de bus</h3>
+  <p class="dim" style="font-size:12.5px">Destino: <b>Rifted Relics</b> (277, -118).
+  El aire se mantiene en 18–22 s; lo que ordena la tabla es el tiempo de bus.</p>
+  <svg class="polar" viewBox="0 0 380 380">
+   <circle cx="190" cy="190" r="150" fill="none" stroke="#1e2b34"/>
+   <circle cx="190" cy="190" r="98" fill="none" stroke="#16222a"/>
+   <circle cx="190" cy="190" r="48" fill="none" stroke="#16222a"/>
+   <text x="190" y="26" text-anchor="middle" fill="#7d8f88" font-size="10">0°</text><text x="309" y="75" text-anchor="middle" fill="#7d8f88" font-size="10">45°</text><text x="358" y="194" text-anchor="middle" fill="#7d8f88" font-size="10">90°</text><text x="309" y="313" text-anchor="middle" fill="#7d8f88" font-size="10">135°</text><text x="190" y="362" text-anchor="middle" fill="#7d8f88" font-size="10">180°</text><text x="71" y="313" text-anchor="middle" fill="#7d8f88" font-size="10">225°</text><text x="22" y="194" text-anchor="middle" fill="#7d8f88" font-size="10">270°</text><text x="71" y="75" text-anchor="middle" fill="#7d8f88" font-size="10">315°</text>
+   <polygon points="190.0,90.7 216.8,89.8 249.0,87.9 293.9,86.1 286.6,134.3 277.1,166.7 267.2,190.0 256.0,207.7 252.9,226.3 257.7,257.7 219.4,240.9 201.6,233.5 190.0,238.4 172.3,255.9 141.1,274.8 92.1,287.9 93.4,245.7 90.7,216.6 90.5,190.0 89.8,163.2 89.2,131.8 86.1,86.1 133.1,91.4 163.9,92.7" fill="#5aa9ff18" stroke="#5aa9ff" stroke-width="1.4"/>
+   <circle cx="190.0" cy="90.7" r="3.2" fill="#5aa9ff"><title>0° · ETA 37.88 s (bus 18.64, aire 19.24)</title></circle><circle cx="216.8" cy="89.8" r="3.2" fill="#5aa9ff"><title>15° · ETA 38.53 s (bus 17.95, aire 20.58)</title></circle><circle cx="249.0" cy="87.9" r="3.2" fill="#5aa9ff"><title>30° · ETA 40.6 s (bus 20.02, aire 20.58)</title></circle><circle cx="293.9" cy="86.1" r="3.2" fill="#5aa9ff"><title>45° · ETA 44.82 s (bus 22.68, aire 22.14)</title></circle><circle cx="286.6" cy="134.3" r="3.2" fill="#5aa9ff"><title>60° · ETA 39.66 s (bus 17.52, aire 22.14)</title></circle><circle cx="277.1" cy="166.7" r="3.2" fill="#5aa9ff"><title>75° · ETA 36.55 s (bus 14.36, aire 22.18)</title></circle><circle cx="267.2" cy="190.0" r="3.2" fill="#5aa9ff"><title>90° · ETA 34.67 s (bus 14.31, aire 20.36)</title></circle><circle cx="256.0" cy="207.7" r="3.2" fill="#5aa9ff"><title>105° · ETA 33.38 s (bus 13.02, aire 20.37)</title></circle><circle cx="252.9" cy="226.3" r="3.2" fill="#5aa9ff"><title>120° · ETA 34.0 s (bus 13.51, aire 20.48)</title></circle><circle cx="257.7" cy="257.7" r="3.2" fill="#5aa9ff"><title>135° · ETA 37.36 s (bus 19.0, aire 18.36)</title></circle><circle cx="219.4" cy="240.9" r="3.2" fill="#5aa9ff"><title>150° · ETA 31.99 s (bus 13.51, aire 18.47)</title></circle><circle cx="201.6" cy="233.5" r="5" fill="#39d98a"><title>165° · ETA 29.98 s (bus 12.12, aire 17.86)</title></circle><circle cx="190.0" cy="238.4" r="3.2" fill="#5aa9ff"><title>180° · ETA 30.47 s (bus 9.97, aire 20.5)</title></circle><circle cx="172.3" cy="255.9" r="3.2" fill="#5aa9ff"><title>195° · ETA 33.36 s (bus 13.02, aire 20.35)</title></circle><circle cx="141.1" cy="274.8" r="3.2" fill="#5aa9ff"><title>210° · ETA 37.68 s (bus 15.52, aire 22.16)</title></circle><circle cx="92.1" cy="287.9" r="3.2" fill="#5aa9ff"><title>225° · ETA 43.59 s (bus 21.46, aire 22.14)</title></circle><circle cx="93.4" cy="245.7" r="3.2" fill="#5aa9ff"><title>240° · ETA 39.66 s (bus 17.52, aire 22.14)</title></circle><circle cx="90.7" cy="216.6" r="3.2" fill="#5aa9ff"><title>255° · ETA 38.39 s (bus 16.16, aire 22.23)</title></circle><circle cx="90.5" cy="190.0" r="3.2" fill="#5aa9ff"><title>270° · ETA 37.92 s (bus 17.34, aire 20.58)</title></circle><circle cx="89.8" cy="163.2" r="3.2" fill="#5aa9ff"><title>285° · ETA 38.53 s (bus 17.95, aire 20.58)</title></circle><circle cx="89.2" cy="131.8" r="3.2" fill="#5aa9ff"><title>300° · ETA 40.38 s (bus 21.02, aire 19.36)</title></circle><circle cx="86.1" cy="86.1" r="3.2" fill="#5aa9ff"><title>315° · ETA 44.83 s (bus 26.36, aire 18.47)</title></circle><circle cx="133.1" cy="91.4" r="3.2" fill="#5aa9ff"><title>330° · ETA 40.0 s (bus 21.52, aire 18.47)</title></circle><circle cx="163.9" cy="92.7" r="3.2" fill="#5aa9ff"><title>345° · ETA 38.09 s (bus 18.85, aire 19.24)</title></circle>
+   <text x="190" y="184" text-anchor="middle" fill="#7d8f88" font-size="10">ETA por rumbo</text>
+   <text x="190" y="201" text-anchor="middle" fill="#9fe8c8" font-size="13">29.98–44.83 s</text>
+  </svg>
+  <p class="dim" style="font-size:12px">Mejor: <b>165°</b> (29.98 s) ·
+  peor: 315° (44.83 s)</p>
+ </div>
+ <div>
+  <h3>Ranking por ETA</h3>
+  <table>
+   <tr><th>Rumbo</th><th>Bus</th><th>Aire</th><th>ETA</th><th>jumpFrac</th><th>Cob.</th><th>Estrategia</th><th>Evaluados</th></tr>
+   <tr class=best><td>165°</td><td>12.12</td><td>17.86</td><td><b>29.98</b></td><td>0.337</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>27,928</td></tr><tr><td>180°</td><td>9.97</td><td>20.5</td><td><b>30.47</b></td><td>0.288</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>27,320</td></tr><tr><td>150°</td><td>13.51</td><td>18.47</td><td><b>31.99</b></td><td>0.337</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>27,992</td></tr><tr><td>195°</td><td>13.02</td><td>20.35</td><td><b>33.36</b></td><td>0.362</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>26,359</td></tr><tr><td>105°</td><td>13.02</td><td>20.37</td><td><b>33.38</b></td><td>0.362</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>25,534</td></tr><tr><td>120°</td><td>13.51</td><td>20.48</td><td><b>34.0</b></td><td>0.337</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>26,498</td></tr><tr><td>90°</td><td>14.31</td><td>20.36</td><td><b>34.67</b></td><td>0.412</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>24,668</td></tr><tr><td>75°</td><td>14.36</td><td>22.18</td><td><b>36.55</b></td><td>0.400</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>24,228</td></tr><tr><td>135°</td><td>19.0</td><td>18.36</td><td><b>37.36</b></td><td>0.388</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>27,467</td></tr><tr><td>210°</td><td>15.52</td><td>22.16</td><td><b>37.68</b></td><td>0.388</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>25,361</td></tr><tr><td>0°</td><td>18.64</td><td>19.24</td><td><b>37.88</b></td><td>0.537</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>27,320</td></tr><tr><td>270°</td><td>17.34</td><td>20.58</td><td><b>37.92</b></td><td>0.500</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>24,668</td></tr><tr><td>345°</td><td>18.85</td><td>19.24</td><td><b>38.09</b></td><td>0.525</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>27,928</td></tr><tr><td>255°</td><td>16.16</td><td>22.23</td><td><b>38.39</b></td><td>0.450</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>24,228</td></tr><tr><td>15°</td><td>17.95</td><td>20.58</td><td><b>38.53</b></td><td>0.500</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>26,359</td></tr><tr><td>285°</td><td>17.95</td><td>20.58</td><td><b>38.53</b></td><td>0.500</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>25,534</td></tr><tr><td>60°</td><td>17.52</td><td>22.14</td><td><b>39.66</b></td><td>0.438</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>24,092</td></tr><tr><td>240°</td><td>17.52</td><td>22.14</td><td><b>39.66</b></td><td>0.438</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>24,092</td></tr><tr><td>330°</td><td>21.52</td><td>18.47</td><td><b>40.0</b></td><td>0.537</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>27,992</td></tr><tr><td>300°</td><td>21.02</td><td>19.36</td><td><b>40.38</b></td><td>0.525</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>26,498</td></tr><tr><td>30°</td><td>20.02</td><td>20.58</td><td><b>40.6</b></td><td>0.500</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>25,361</td></tr><tr><td>225°</td><td>21.46</td><td>22.14</td><td><b>43.59</b></td><td>0.437</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>24,623</td></tr><tr><td>45°</td><td>22.68</td><td>22.14</td><td><b>44.82</b></td><td>0.462</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>24,623</td></tr><tr><td>315°</td><td>26.36</td><td>18.47</td><td><b>44.83</b></td><td>0.537</td><td>0.44 <span class=dim>(16/36)</span></td><td>immediate</td><td class=dim>27,467</td></tr>
+  </table>
+  <p class="dim" style="font-size:12px">La cobertura (16/36 = 0.44) es idéntica en los 24 rumbos:
+  es una propiedad del <b>destino</b>, no de la línea de bus.</p>
+ </div>
+</div>
+
+<h2>4 · Loot: ruta con presupuesto</h2>
+<p>Por cada salida: <code>budget = direct + Σ detour</code>, tope de 12 paradas, pesos
+<code>{chest, rare, ammo, floor}</code>. El <code>score</code> no es lineal: satura con el tope
+y pondera por tipo de actor.</p>
+<table>
+ <tr><th>Configuración</th><th>Chest</th><th>Ammo</th><th>Paradas</th><th>Score</th><th>Distancia</th><th>Budget</th><th>Elegibles/candidatos</th></tr>
+ <tr><td>all on d50</td><td>4</td><td>4</td><td>8</td><td><b>11.65</b></td><td>209.9</td><td>211.5</td><td class=dim>24/18</td></tr><tr><td>chest only d50</td><td>5</td><td>0</td><td>5</td><td><b>9.3</b></td><td>210.3</td><td>211.5</td><td class=dim>15/15</td></tr><tr><td>ammo only d50</td><td>0</td><td>5</td><td>5</td><td><b>4.3</b></td><td>203.8</td><td>211.5</td><td class=dim>9/8</td></tr><tr><td>none d50</td><td>0</td><td>0</td><td>0</td><td><b>0</b></td><td>161.5</td><td>211.5</td><td class=dim>0/0</td></tr><tr><td>all on d200</td><td>7</td><td>5</td><td>12</td><td><b>18.65</b></td><td>255.8</td><td>361.5</td><td class=dim>59/40</td></tr><tr><td>all on d500</td><td>7</td><td>5</td><td>12</td><td><b>18.65</b></td><td>255.8</td><td>661.5</td><td class=dim>105/73</td></tr>
+</table>
+
+<h2>5 · Estadísticas que publica</h2>
+<div class="two">
+ <div>
+  <h3>Por vuelo</h3>
+  <table>
+   <tr><th>Campo</th><th>Qué mide</th></tr>
+   <tr><td>eta / bus</td><td>segundos totales / segundos de bus</td></tr>
+   <tr><td>freefall / glide</td><td>caída libre y planeo</td></tr>
+   <tr><td>distance / glideDistance</td><td>metros totales y planeados</td></tr>
+   <tr><td>jumpFraction</td><td>posición del salto sobre la línea (0–1)</td></tr>
+   <tr><td>agl / manual</td><td>altura de despliegue y si fue manual</td></tr>
+   <tr><td>sections[] / path[]</td><td>duración por fase y traza 3D punto a punto</td></tr>
+   <tr><td>targetCollisionAllowance</td><td>cobertura de aterrizaje (36 rumbos, radio 8 m)</td></tr>
+   <tr><td>clearance</td><td>holgura mínima y segmentos peligrosos</td></tr>
+   <tr><td>deploymentHazards</td><td>autodespliegue prematuro (lead/delay/heightGain/severity)</td></tr>
+  </table>
+ </div>
+ <div>
+  <h3>De dataset</h3>
+  <table>
+   <tr><th>Dato</th><th>Valor medido</th></tr>
+   <tr><td>paquetes / fallos</td><td>1348 / 1348 · 0 errores · 29 sin montar</td></tr>
+   <tr><td>modelos · placements · tiles</td><td>4677 · 75 209 · 312</td></tr>
+   <tr><td>loot</td><td>2430 marcadores (1166 chest, 861 ammo, 393 floor, 10 rare)</td></tr>
+   <tr><td>POIs</td><td>14 con altura de asset</td></tr>
+   <tr><td>densidad de recursos</td><td>105² @ 25 m · madera/piedra/metal · «actores, no rendimiento»</td></tr>
+   <tr><td>estado del modelo</td><td><code>provisional_runtime_transitions_unverified</code></td></tr>
+  </table>
+  <p class="note">38 variantes de <code>p</code> con resultado: <b>10</b> valores distintos de ETA en total. Cambiar busHeight, busSpeed, glideV, glideH, deploy, cutCooldown, rediveV, reopenAGL, scanZ o redeployH devuelve el mismo <code>eta</code>, las mismas fases y el mismo <code>path</code>. El servidor valida <code>p</code> y después usa los valores del asset.</p>
+ </div>
+</div>
+
+<h2>6 · Qué portar a DropMap</h2>
+<ul>
+ <li><b>Calibración medida</b>: <code>1.4645 m/px</code>, origen <code>(-1413.90, -1493.82)</code>,
+     dominio de colisión <code>2600.96 m</code> desde <code>(-1300.48, -1300.48)</code> @ <code>1.28 m</code>.
+     Reemplaza el <code>mapSize: 2000</code> «modelo» por un valor medido.</li>
+ <li><b>Modelo de vuelo</b> nuevo (<code>js/flight.js</code>): fases bus → caída libre → apertura →
+     planeo → [corte → redive → reapertura] → planeo final, con las constantes del asset y
+     despliegue a AGL 100.</li>
+ <li><b>Búsqueda y ranking</b>: barrido de rumbos de bus × <code>jumpFraction</code> con paso
+     equivalente a 12 m, ranking por ETA, poda por alcance.</li>
+ <li><b>Estadísticas de validez</b>: cobertura de 36 rumbos a radio 8 m (umbral medido entre
+     0.19 y 0.31 → usar 0.28) y mapa de celdas de autodespliegue prematuro.</li>
+ <li><b>Loot</b> (opcional): presupuesto por desvío, tope 12 paradas, DP exacto para el orden.</li>
+ <li><b>No portar</b>: los sliders de vuelo, el score interno del loot, la noción de DropMap
+     multi-marker (es el mismo <code>solve</code> repetido por rumbo).</li>
+</ul>
+<p class="dim">Detalle completo, contrato de la API y pseudocódigo:
+<code>docs/landingtutorial-rea.md</code> · evidencia cruda: <code>docs/evidence/</code></p>
+
+<footer>Medido con corridas reales contra la API el 10/12/2026 · REA (reverse-engineer-anything)
+· datos del release 20261207T045705Z-2ec9662ec4d6</footer>
+</body></html>
