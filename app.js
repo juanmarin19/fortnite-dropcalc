@@ -585,24 +585,43 @@
     const host = $('summaryModel');
     if (!host) return;
     const m = state.metrics;
-    if (!m || !m.reachable || m.modelo !== 'lt') {
+    const valido = m && m.reachable && (m.modelo === 'lt' || m.modelo === 'gapless');
+    if (!valido) {
       host.innerHTML = '';
       host.hidden = true;
       return;
     }
     host.hidden = false;
-    host.innerHTML =
-      '<div class="summary-row summary-row--total"><span>ETA total</span><b>' +
-      fmtSeconds(m.eta) +
-      '</b></div>' +
-      '<div class="summary-row"><span>Bus</span><b>' + fmtSeconds(m.bus) + '</b></div>' +
-      '<div class="summary-row"><span>En el aire</span><b>' + fmtSeconds(m.air) + '</b></div>' +
-      '<div class="summary-row"><span>Salto en el bus</span><b>' +
-      Math.round(m.jumpFraction * 100) + ' %</b></div>' +
-      '<div class="summary-row"><span>Distancia</span><b>' + Math.round(m.distanceM) + ' m</b></div>' +
-      '<div class="summary-row"><span>Estrategia</span><b>' +
-      (m.strategy === 'immediate' ? 'corte inmediato' : m.strategy === 'late' ? 'corte tardío' : 'sin cortar') +
-      '</b></div>';
+
+    const fila = (etiqueta, valor, total) =>
+      '<div class="summary-row' + (total ? ' summary-row--total' : '') + '"><span>' + etiqueta +
+      '</span><b>' + valor + '</b></div>';
+    const metros = (v) => Math.round(v) + ' m';
+    let html = fila('ETA total', fmtSeconds(m.eta), true) + fila('Bus', fmtSeconds(m.bus)) +
+      fila('En el aire', fmtSeconds(m.air));
+
+    if (m.modelo === 'lt') {
+      html +=
+        fila('Salto en el bus', Math.round(m.jumpFraction * 100) + ' %') +
+        fila('Distancia', metros(m.distanceM)) +
+        fila('Estrategia',
+          m.strategy === 'immediate' ? 'corte inmediato' : m.strategy === 'late' ? 'corte tardío' : 'sin cortar');
+    } else {
+      /* Gapless: el sitio informa el salto en METROS respecto del punto más
+         cercano, y las fases como distancia recorrida. */
+      const lead = m.leadM;
+      html +=
+        fila('Salto del bus',
+          Math.abs(lead) < 25 ? 'en el punto más cercano'
+            : metros(Math.abs(lead)) + (lead < 0 ? ' antes' : ' después')) +
+        fila('Distancia', metros(m.distanceM)) +
+        fila('Planeador abre', metros(m.phasesM.open)) +
+        fila('Planeador cierra', metros(m.phasesM.close)) +
+        fila('Descenso final', metros(m.distanceM - m.phasesM.drop) + ' · ~' +
+          fmtSeconds(m.phasesS.final)) +
+        fila('Modelo', m.physicsLabel || 'Gapless');
+    }
+    host.innerHTML = html;
   }
 
   function recompute() {
@@ -624,6 +643,11 @@
       state.metrics = sol.best
         ? Object.assign({}, sol.best, { evaluados: sol.evaluados, modelo: 'lt' })
         : { modelo: 'lt', reachable: false, reason: 'sin ruta alcanzable' };
+    } else if (state.model === 'gapless' && window.GAPLESS) {
+      /* modelo empírico: tablas medidas de pros + barrido de 601 posiciones */
+      const plan = window.GAPLESS.solveGapless(state.busStart, state.busEnd, state.landing);
+      state.routes = plan.ok ? [plan] : [];
+      state.metrics = plan.ok ? plan : { modelo: 'gapless', reachable: false, reason: plan.reason };
     } else {
       state.routes = computeRoutes(state.landing, state.busStart, state.busEnd);
       state.metrics = state.routes.length

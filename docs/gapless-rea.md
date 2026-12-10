@@ -216,7 +216,18 @@ observada** de pros + el plan óptimo **para el destino que el usuario marca**.
 
 ---
 
-## 8. Qué conviene portar a Dropcalc / DropMap
+## 8. Qué se portó a este repo
+
+Implementado como tercer modelo de la calculadora (`Modelo → Gapless (empírico)`):
+
+| Archivo | Qué tiene |
+|---|---|
+| `gapless.js` | las cinco tablas + `solveGapless()` (replica el barrido del sitio: recorta la recta al mapa, 601 muestras, minimiza bus + aire) |
+| `app.js` | despacho del modelo y filas del panel (salto en metros, fases en metros, descenso final) |
+| `index.html` | opción en el selector y carga del módulo |
+| `tools/verify-gapless.cjs` | paridad con el solver del sitio: 283 m · 18,96 s · salto 188,4 m antes · fases 214/232/262 m |
+
+## 9. Qué más convendría portar (pendiente)
 
 De LandingTutorial ya portamos física del asset y fases. De Gapless lo que aporta
 valor y **no** duplica:

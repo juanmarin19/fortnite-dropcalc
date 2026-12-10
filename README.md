@@ -99,9 +99,10 @@ un login.
 
 ## Los modelos
 
-Hay **dos modelos de vuelo** y se eligen desde el selector *Modelo* de la barra: `lt`
-(LandingTutorial, por defecto, en `flight.js`) y `titan` (la réplica histórica de este repo, en
-`app.js`). Los dos comparten el resto de la app: el mapa, la captura del bus y el resumen.
+Hay **tres modelos de vuelo** y se eligen desde el selector *Modelo* de la barra: `lt`
+(LandingTutorial, por defecto, en `flight.js`), `gapless` (empírico, en `gapless.js`) y `titan`
+(la réplica histórica de este repo, en `app.js`). Los tres comparten el resto de la app: el mapa,
+la captura del bus y el resumen.
 
 ### `lt` — LandingTutorial Copilot v2 (por defecto)
 
@@ -130,6 +131,25 @@ distancia y estrategia.
 
 Se verifica con `node tools/verify-model.cjs`: invariantes más comparación con los vuelos de
 referencia del original (delta de tiempo en el aire: +0,8 s / −1,7 s / −0,05 s).
+El modelo empírico de Gapless se verifica aparte con `node tools/verify-gapless.cjs`.
+
+### `gapless` — empírico (Gapless «Fortnite Drop Map»)
+
+No simula física: usa **tablas medidas sobre saltos de pros** (mapa Vega 44.00), extraídas de
+`gapless.gg` (`docs/gapless-rea.md`).
+
+| Concepto | Valor |
+| --- | --- |
+| Curva distancia → tiempo | 18 puntos: 0 m → 16,5 s … 1 650 m → 89,7 s (interpolación lineal) |
+| Reparto del vuelo | caída → planeo → caída → descenso final, por fracciones según la distancia |
+| Alcance máximo | 1 700 m (el salto más largo medido: 1 661,8 m) |
+| Planeador | abren a ~105 m del suelo |
+| Velocidad del bus | 75 m/s (54,6 en Reload, con su propia curva y alcance de 780 m) |
+| Búsqueda | 601 posiciones sobre la línea del bus minimizando bus + aire |
+
+Replica el solver del sitio paso a paso y lo verifica `node tools/verify-gapless.cjs`: para su
+corrida de referencia da **283 m · 18,96 s · salto 188 m antes**, idéntico al original. El panel
+informa el salto en **metros** (como el sitio) y las fases como distancia recorrida.
 
 ### `titan` — réplica de Titan Dropcalc
 
@@ -167,6 +187,7 @@ Dos detalles que conviene tener claros:
   de estadísticas y sus límites.
 - `docs/landingtutorial-report.html` — el mismo informe en visual.
 - `docs/landingtutorial-port.md` — qué se portó acá, qué no y por qué.
+- `docs/gapless-rea.md` — el análisis de Gapless (tablas, backend y métricas) y qué se portó.
 - `docs/evidence/` — respuestas crudas, manifiestos del dataset y las sondas para re-medir.
 
 Lo que **no** se puede calcular acá y el modelo informa como tal: la cobertura de aterrizaje
